@@ -96,6 +96,43 @@ def _plain_letter(letter: str, token: str | None) -> str:
     return plain_words(letter)
 
 
+def keep_greeting(letter: str, base_pitch: str, token: str | None = None) -> str:
+    """Put the saved greeting paragraph back word for word.
+
+    The AI is told to keep it, but it still tacks on a sentence or writes an opener above it.
+    When the greeting is found in the letter, anything before it is dropped (except the post's
+    required opening word) and its paragraph is reset to the saved text."""
+    greeting = (base_pitch or "").strip().split("\n\n")[0].strip()
+    start = letter.find(greeting) if greeting else -1
+    if start < 0:
+        return letter
+    end = letter.find("\n\n", start)
+    rest = letter[end:] if end >= 0 else ""
+    head = f"{token}\n\n" if token and start > 0 and letter.startswith(token) else ""
+    return head + greeting + _drop_added_paragraphs(rest, base_pitch)
+
+
+def _paragraph_key(paragraph: str) -> str:
+    """How a saved paragraph is recognised after the AI reorders or trims it: the text of its
+    first line up to a colon ("What I've built:", "Tools:"), else its first 20 characters."""
+    first = paragraph.strip().split("\n")[0].strip()
+    return first.split(":")[0].strip().lower() if ":" in first else first[:20].lower()
+
+
+def _drop_added_paragraphs(rest: str, base_pitch: str) -> str:
+    """Drop the AI's own paragraphs between the greeting and the next saved paragraph.
+    An "Availability:" line is kept, since the rules allow it when the post asks."""
+    keys = {_paragraph_key(p) for p in base_pitch.strip().split("\n\n")[1:] if p.strip()}
+    keys.add("availability")
+    parts = rest.split("\n\n")
+    i = 1  # parts[0] is the empty text right after the greeting
+    while i < len(parts) and _paragraph_key(parts[i]) not in keys:
+        i += 1
+    if i == len(parts):  # no saved paragraph found after it, so change nothing
+        return rest
+    return "\n\n".join(parts[:1] + parts[i:])
+
+
 def plain_package(package: TailoredPackage) -> TailoredPackage:
     return package.model_copy(update={
         "digest": plain_words(package.digest),

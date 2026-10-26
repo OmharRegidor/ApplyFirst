@@ -1,5 +1,5 @@
 from applyfirst.tailor.contract import ScreeningQA, TailoredPackage
-from applyfirst.tailor.plain import plain_package, plain_words
+from applyfirst.tailor.plain import keep_greeting, plain_package, plain_words
 
 
 def test_stiff_words_become_plain():
@@ -37,3 +37,35 @@ def test_package_cleans_letter_digest_and_answers_but_not_subject():
 def test_required_opening_word_is_kept_exactly():
     pkg = TailoredPackage(compliance_token="LEVERAGE", cover_letter="LEVERAGE Hi, I leverage AI.")
     assert plain_package(pkg).cover_letter == "LEVERAGE Hi, I use AI."
+
+
+BASE = "Hi, I'm Ana. I build apps.\n\nWhat I've built:\n• Shop"
+
+
+def test_greeting_is_kept_word_for_word():
+    letter = "Hi, I'm Ana. I build apps. I also love Next.js.\n\nWhat I've built:\n• Shop"
+    assert keep_greeting(letter, BASE) == BASE
+
+
+def test_opener_above_the_greeting_is_dropped_but_the_required_word_stays():
+    letter = "You need a dev. See my shop.\n\nHi, I'm Ana. I build apps.\n\nWhat I've built:\n• Shop"
+    assert keep_greeting(letter, BASE) == BASE
+    assert keep_greeting("BLUE\n\n" + letter, BASE, "BLUE") == "BLUE\n\n" + BASE
+
+
+def test_letter_without_the_greeting_is_left_alone():
+    assert keep_greeting("Dear team, hello.", BASE) == "Dear team, hello."
+    assert keep_greeting("Hello", "") == "Hello"
+
+
+def test_ai_paragraph_under_the_greeting_is_dropped():
+    letter = "Hi, I'm Ana. I build apps.\n\nI also use AI tools a lot.\n\nWhat I've built:\n• Shop"
+    assert keep_greeting(letter, BASE) == BASE
+
+
+def test_availability_line_and_reordered_sections_stay():
+    base = "Hi, I'm Ana.\n\nWhat I've built:\n• Shop\n\nAI automations:\n• Bot"
+    letter = "Hi, I'm Ana.\n\nAI automations:\n• Bot\n\nWhat I've built:\n• Shop\n\nAvailability: now"
+    assert keep_greeting(letter, base) == letter
+    letter2 = "Hi, I'm Ana.\n\nAvailability: now\n\nWhat I've built:\n• Shop"
+    assert keep_greeting(letter2, base) == letter2
