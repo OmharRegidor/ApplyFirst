@@ -2,6 +2,13 @@
 {% import "_ui.html" as ui %}
 {% block title %}Terms of Service · Agad{% endblock %}
 {% block body_class %}is-reading{% endblock %}
+{% block color_scheme %}light dark{% endblock %}
+{% block theme_color_meta %}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#05080D" media="(prefers-color-scheme: dark)">{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ static_url('vendor/basecoat-1.0.2-agad.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/journey.css') }}">
+{% endblock %}
 {% block content %}
 {#- Legal wording is frozen (owner). Only wrappers, classes, h2 ids and the "On this page" links change here. #}
 {%- set sections = [("service", "The service"), ("responsibilities", "Your responsibilities"), ("no-guarantee", "No guarantee"), ("accounts", "Accounts and termination"), ("liability", "Limitation of liability"), ("changes", "Changes")] %}

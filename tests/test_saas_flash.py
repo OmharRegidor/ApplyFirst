@@ -643,12 +643,10 @@ def test_the_close_button_has_a_whole_44px_tap_area_that_can_grow():
 
 def test_the_banner_never_moves_fades_or_hides():
     """Static in every motion setting, so nothing to reduce: no transition, animation, opacity or
-    transform on it, and it is never a reveal target."""
+    transform on it."""
     moving = [(sel, p) for sel, d, _chain in _flash_rules() for p in d
               if re.match(r"(?:transition|animation|opacity|transform|translate|visibility)", p)]
     assert moving == []
-    reveal = (STATIC / "js" / "reveal.js").read_text(encoding="utf-8")
-    assert "flash" not in reveal
 
 
 def test_the_banner_rules_live_in_the_components_section():

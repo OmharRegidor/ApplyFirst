@@ -2,12 +2,10 @@
 
 The motion layer is a contract, not a look. It may only load on the five signed-in app pages,
 only in the one locked head order, only inside a ``prefers-reduced-motion: no-preference``
-block, and only within a byte budget — and the one vendored library is pinned by sha256
-because its bytes ship to every user who celebrates. None of that shows up in an ordinary page
-test, so every frozen rule is asserted here: head order and page weight, the reversible brand
-patch on canvas-confetti, a small CSS parser over motion.css, the server-printed ``data-fresh``,
-``data-arrive-gmail``, ``data-burst-src`` and ``data-step`` hooks, the "Watching since" line,
-and cheap string guards over vt.js.
+block, and only within a byte budget. None of that shows up in an ordinary page test, so every
+frozen rule is asserted here: head order and page weight, a small CSS parser over motion.css,
+the server-printed ``data-fresh``, ``data-arrive-gmail`` and ``data-step`` hooks, the
+"Watching since" line, and cheap string guards over vt.js.
 
 Nothing here touches a route, a redirect, a CSRF field or the Content-Security-Policy.
 """
@@ -15,22 +13,19 @@ Nothing here touches a route, a redirect, a CSRF field or the Content-Security-P
 from __future__ import annotations
 
 import gzip
-import hashlib
 import math
 import re
-from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-from jinja2 import ChoiceLoader, DictLoader
 
 from applyfirst.saas import app as app_module
 from applyfirst.saas import static_assets
 from _saas_client import (
     EXPECTED_CSP, clean, client_for, count_class, db_conn, elements, has_class, page_text,
-    post_forms, seed_user,
+    seed_user,
 )
 
 SAAS = Path(static_assets.__file__).parent
@@ -42,8 +37,6 @@ MOTION_CSS = STATIC / "css" / "motion.css"
 APP_CSS = STATIC / "css" / "app.css"
 VT_JS = STATIC / "js" / "vt.js"
 MOTION_JS = STATIC / "js" / "motion.js"
-VENDOR_JS = STATIC / "vendor" / "canvas-confetti-1.9.4.js"
-VENDOR_LICENCE = STATIC / "licenses" / "canvas-confetti-ISC.txt"
 # app.js is an own file for the pattern scans (M-5); only these two are "own JS" for the
 # byte budget (spec 4.1: app.js gains nothing from this spec).
 OWN_JS = sorted(STATIC.glob("js/*.js"))
@@ -53,7 +46,7 @@ ONBOARDING_PAGES = ("/onboarding/connect_gmail", "/onboarding/profile", "/onboar
                     "/onboarding/preview")
 APP_PAGES = ONBOARDING_PAGES + ("/dashboard",)
 NON_APP_PAGES = ("/", "/login", "/privacy", "/terms")
-MOTION_ASSETS = ("motion.css", "vt.js", "motion.js", "canvas-confetti")
+MOTION_ASSETS = ("motion.css", "vt.js", "motion.js")
 
 MASTER_KEY = b"0123456789abcdef0123456789abcdef"
 TS_FMT = "%Y-%m-%dT%H:%M:%SZ"
@@ -72,18 +65,6 @@ def _gz(path: Path) -> int:
 
 def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
-
-
-def _matching(text: str, open_paren: int) -> str:
-    """The text between ``text[open_paren]`` ('(') and its matching ')'."""
-    assert text[open_paren] == "("
-    depth, i = 0, open_paren
-    while i < len(text):
-        depth += (text[i] == "(") - (text[i] == ")")
-        if depth == 0:
-            return text[open_paren + 1:i]
-        i += 1
-    raise AssertionError("unbalanced parentheses")
 
 
 def _onboarding_client(cfg, *, gmail: bool = True, activated: bool = False, sub: str = "ob",
@@ -132,24 +113,6 @@ def _freeze(monkeypatch, iso: str) -> datetime:
 def _shift(iso: str, seconds: int) -> str:
     return (datetime.strptime(iso, TS_FMT) + timedelta(seconds=seconds)).strftime(TS_FMT)
 
-
-@contextmanager
-def _celebrate_off():
-    """Render with the owner switch ``CELEBRATE`` set to false, then put _ui.html back."""
-    env = app_module._TEMPLATES.env
-    source = _text(TEMPLATES / "_ui.html")
-    patched = source.replace("{% set CELEBRATE = true %}", "{% set CELEBRATE = false %}", 1)
-    assert patched != source, "_ui.html no longer carries the CELEBRATE switch"
-    original = env.loader
-    env.loader = ChoiceLoader([DictLoader({"_ui.html": patched}), original])
-    if env.cache is not None:
-        env.cache.clear()
-    try:
-        yield
-    finally:
-        env.loader = original
-        if env.cache is not None:
-            env.cache.clear()
 
 
 def _attr_elements(markup: str, attr: str):
@@ -363,53 +326,9 @@ def test_every_motion_file_stays_inside_its_gzip_cap():
     assert motion_css + vt_js <= 4700, f"render-blocking pair gzip {motion_css + vt_js} B"
     assert motion_js <= 3000, f"motion.js gzip {motion_js} B"
     assert own <= 4500, f"own motion JS gzip {own} B"
-    assert own + _gz(VENDOR_JS) <= 11500, f"own JS plus the vendored file {own + _gz(VENDOR_JS)} B"
 
 
 # --- M-4 -----------------------------------------------------------------------------------
-
-UPSTREAM_SHA = "49f4bcbc56e7ceb5c3d25d13db1d0da965b6cd1c8a54a707bb055be0685b0a95"
-PATCHED_SHA = "26f0bb1c55f14db7d1782d243af60a3d090e103ddf5526ffd4a689088cc0e98e"
-# Spec 10.1, verbatim, LF line endings. The brand block is the only change we vendor.
-UPSTREAM_COLOURS = b"""    colors: [
-      '#26ccff',
-      '#a25afd',
-      '#ff5e7e',
-      '#88ff5a',
-      '#fcff42',
-      '#ffa62d',
-      '#ff36ff'
-    ],"""
-BRAND_COLOURS = b"""    colors: [
-      '#38AEEA',
-      '#86CBF2',
-      '#0B6BC7'
-    ],"""
-
-
-def test_the_vendored_library_is_the_pinned_brand_patched_build():
-    data = _lf_bytes(VENDOR_JS)
-    assert hashlib.sha256(data).hexdigest() == PATCHED_SHA
-    assert data.count(BRAND_COLOURS) == 1, "the brand colours block must appear exactly once"
-    assert UPSTREAM_COLOURS not in data
-
-
-def test_undoing_the_colour_patch_gives_back_the_upstream_file():
-    data = _lf_bytes(VENDOR_JS)
-    restored = data.replace(BRAND_COLOURS, UPSTREAM_COLOURS, 1)
-    assert hashlib.sha256(restored).hexdigest() == UPSTREAM_SHA, (
-        "the colours must be the only difference from upstream canvas-confetti 1.9.4")
-
-
-def test_the_vendored_library_stays_inside_its_gzip_cap():
-    assert _gz(VENDOR_JS) <= 7000, f"vendored canvas-confetti gzip {_gz(VENDOR_JS)} B"
-
-
-def test_the_vendored_licence_names_the_author_and_our_modification():
-    licence = _text(VENDOR_LICENCE)
-    assert "Kiril Vatev" in licence
-    assert "Modified by Agad" in licence
-
 
 def test_gitattributes_keeps_the_vendor_folder_byte_for_byte():
     assert "applyfirst/saas/static/vendor/** -text" in _text(REPO / ".gitattributes")
@@ -429,33 +348,6 @@ def test_our_own_javascript_needs_nothing_the_csp_forbids(path):
     found = [pattern for pattern in BANNED_JS if pattern in source]
     assert found == [], f"{path.name}: {found}"
     assert not _STRING_TIMER.search(source), f"{path.name}: no string timers"
-
-
-@pytest.mark.parametrize("path", OWN_JS, ids=lambda p: p.name)
-def test_our_own_javascript_never_uses_the_confetti_default_call(path):
-    source = _text(path)
-    assert "confetti(" not in source, f"{path.name}: the default call needs a blob: Worker"
-    assert "confetti.reset(" not in source, f"{path.name}: the global reset needs one too"
-
-
-def test_every_confetti_create_call_turns_the_worker_off():
-    source = _text(MOTION_JS)
-    sites = list(re.finditer(r"confetti\.create\(", source))
-    assert sites, "motion.js must build its own confetti instance"
-    for site in sites:
-        args = _matching(source, site.end() - 1)
-        assert re.search(r"useWorker\s*:\s*false", args), f"create() without useWorker: false"
-
-
-def test_every_burst_call_passes_the_brand_colours():
-    source = _text(MOTION_JS)
-    made = re.search(r"const\s+(\w+)\s*=\s*window\.confetti\.create\(", source)
-    assert made, "expected `const X = window.confetti.create(` in motion.js"
-    calls = [_matching(source, m.end() - 1)
-             for m in re.finditer(rf"\b{made.group(1)}\s*\(", source)]
-    assert calls, f"{made.group(1)} is created but never fired"
-    for args in calls:
-        assert "colors:" in args, "every burst must name its colours explicitly (R5)"
 
 
 # --- M-6 -----------------------------------------------------------------------------------
@@ -540,7 +432,7 @@ def test_the_palette_guard_scans_the_javascript_files_too():
     import test_saas_palette
 
     scanned = {Path(p).resolve() for p in test_saas_palette.SCANNED}
-    missing = [p.name for p in OWN_JS + [VENDOR_JS] if p.resolve() not in scanned]
+    missing = [p.name for p in OWN_JS if p.resolve() not in scanned]
     assert missing == [], f"the palette guard must scan {missing} as well (MG-30, R5)"
 
 
@@ -555,7 +447,7 @@ def test_no_banned_hue_in_any_javascript_file():
     import test_saas_palette
 
     bad = {}
-    for path in OWN_JS + [VENDOR_JS]:
+    for path in OWN_JS:
         found = sorted({raw for raw, rgb in test_saas_palette._colours(_text(path))
                         if test_saas_palette._is_purple(rgb)})
         if found:
@@ -711,13 +603,19 @@ def test_no_onboarding_page_carries_the_switch_on_hooks(saas_cfg, path):
     assert _attr_elements(markup, "data-fresh") == [], path
 
 
-def test_the_burst_source_sits_on_the_live_panel_when_it_is_fresh(saas_cfg, monkeypatch):
+def test_no_page_prints_a_confetti_source_any_more(saas_cfg, monkeypatch):
+    """Confetti is gone (brief decision 5): not on the fresh live panel, not on the Step 4 form,
+    not on any of the five app pages."""
     client, user = _dashboard_client(saas_cfg, sub="burst")
     _set_times(saas_cfg, user, activated_at=_shift(FROZEN, -30))
     _freeze(monkeypatch, FROZEN)
-    sources = _attr_elements(client.get("/dashboard").text, "data-burst-src")
-    assert len(sources) == 1 and sources[0].attrs.get("data-panel") == "live"
-    assert sources[0].attrs["data-burst-src"].startswith("/static/vendor/canvas-confetti-1.9.4.js")
+    fresh = client.get("/dashboard").text
+    assert len(_attr_elements(fresh, "data-fresh")) == 1, "sanity: the panel is fresh"
+    step4, _ = _onboarding_client(saas_cfg, sub="s4burst")
+    pages = [fresh, step4.get("/onboarding/preview").text, *_five_pages(saas_cfg).values()]
+    for markup in pages:
+        assert _attr_elements(markup, "data-burst-src") == []
+        assert "canvas-confetti" not in markup
 
 
 def test_a_returning_dashboard_downloads_nothing(saas_cfg, monkeypatch):
@@ -725,16 +623,6 @@ def test_a_returning_dashboard_downloads_nothing(saas_cfg, monkeypatch):
     _set_times(saas_cfg, user, activated_at=_shift(FROZEN, -3600))
     _freeze(monkeypatch, FROZEN)
     assert _attr_elements(client.get("/dashboard").text, "data-burst-src") == []
-
-
-def test_the_burst_source_sits_on_the_step_four_primary_form(saas_cfg):
-    client, _ = _onboarding_client(saas_cfg, sub="s4burst")
-    markup = client.get("/onboarding/preview").text
-    sources = _attr_elements(markup, "data-burst-src")
-    assert len(sources) == 1
-    forms = post_forms(markup, "/onboarding/activate")
-    assert len(forms) == 1 and "data-burst-src" in forms[0].attrs
-    assert "Start watching for jobs" in clean(forms[0].text)
 
 
 def test_the_without_gmail_form_never_celebrates(saas_cfg):
@@ -748,17 +636,6 @@ def test_the_without_gmail_form_never_celebrates(saas_cfg):
 def test_editing_mode_never_celebrates(saas_cfg, path):
     client, _ = _onboarding_client(saas_cfg, activated=True, sub="editburst")
     assert _attr_elements(client.get(path).text, "data-burst-src") == [], path
-
-
-def test_the_celebrate_switch_removes_every_burst_source(saas_cfg, monkeypatch):
-    dash, user = _dashboard_client(saas_cfg, sub="nocel")
-    step4, _ = _onboarding_client(saas_cfg, sub="nocel4")
-    _set_times(saas_cfg, user, activated_at=_shift(FROZEN, -30))
-    _freeze(monkeypatch, FROZEN)
-    with _celebrate_off():
-        assert _attr_elements(dash.get("/dashboard").text, "data-burst-src") == []
-        assert _attr_elements(step4.get("/onboarding/preview").text, "data-burst-src") == []
-    assert _attr_elements(step4.get("/onboarding/preview").text, "data-burst-src") != []
 
 
 # --- M-13 ----------------------------------------------------------------------------------

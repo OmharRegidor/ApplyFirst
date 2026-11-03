@@ -1,16 +1,11 @@
-"""Static guards for the homepage hero, the canvas scene, the CTA gradient and the font.
+"""Static guards for the homepage hero, the CTA gradient and the font.
 
-The hero is the one place on the site where text sits on a surface several layers paint into: two
-CSS aura blobs, a live canvas, and a white wash. An earlier draft of this work stacked light
-sources without modelling each other and pushed the hero copy under AA, and no existing test could
-see it. So the contrast here is COMPUTED from the real declarations rather than trusted: these
-tests read the aura alphas out of hero.css and the ink ceiling out of scene.js, composite them the
-way a browser does, and fail if the result drops under AA.
-
-They also pin the things that quietly rot. The scene loops, so WCAG 2.2.2 makes a pause control
-mandatory and that control has to stop the CSS aura as well as the canvas. The new filenames have
-to stay off the onboarding motion layer's list. And the head order the motion layer depends on has
-to survive two extra blocks.
+The hero used to be a live canvas scene with CSS aura blobs, and these tests computed its contrast
+from those layers. The premium redesign removed the scene, the aura and the scroll story, and the
+premium pass v2 put the hero on the one calm page ground (no navy band), styled in app.css and
+journey.css like every other page. What is left to pin here: the removed files stay gone, the
+public pages still carry no onboarding motion, the head order the motion layer depends on, the one
+gradient, and the font (Inter 4.1 again, restored from the sign-up redesign).
 """
 
 from __future__ import annotations
@@ -24,12 +19,9 @@ from fontTools.ttLib import TTFont
 
 from _saas_client import client_for
 from test_saas_motion import (
-    MOTION_ASSETS, NON_APP_PAGES, REPO, STATIC, TEMPLATES, _five_pages, _gz, _strip_comments,
-    _text,
+    MOTION_ASSETS, NON_APP_PAGES, REPO, STATIC, TEMPLATES, _five_pages, _strip_comments, _text,
 )
 
-HERO_CSS = STATIC / "css" / "hero.css"
-SCENE_JS = STATIC / "js" / "scene.js"
 APP_CSS = STATIC / "css" / "app.css"
 BASE_HTML = STATIC.parents[0] / "templates" / "base.html"
 JOURNEY_CSS = STATIC / "css" / "journey.css"
@@ -37,168 +29,15 @@ INTER = STATIC / "fonts" / "inter-4.1-latin-wght.woff2"
 INTER_SHA256 = "effa0eae43e76b7d0f6ebfb74c77db701a420ae30a24c14b09a3fc82646b1fd0"
 INTER_LICENCE = STATIC / "licenses" / "OFL-inter.txt"
 BUILD_INTER = REPO / "tools" / "fonts" / "build_inter.py"
-
-GROUND = (243, 246, 250)        # --ground, the darkest end of the hero's base gradient
-WHITE = (255, 255, 255)
-TEXT_STRONG = (11, 37, 69)      # --text-strong, the hero headline
-TEXT = (36, 52, 73)             # --text, the hero lead
-SKY_400 = (56, 174, 234)        # --sky-400, aura blob one
-BLUE_600 = (11, 107, 199)       # --blue-600, aura blob two and every stroke the canvas paints
+REMOVED = ("css/hero.css", "css/story.css", "js/scene.js", "js/reveal.js")
 
 
-# --- contrast, computed rather than trusted ---------------------------------------------------
+# --- the file names stay off the onboarding motion layer -------------------------------------
 
-def _lum(rgb) -> float:
-    def ch(v):
-        v /= 255.0
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
-    r, g, b = (ch(x) for x in rgb)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def _ratio(a, b) -> float:
-    la, lb = _lum(a), _lum(b)
-    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
-
-
-def _over(src, dst, alpha):
-    """Source-over compositing, which is how the aura, the canvas and the wash all land."""
-    return tuple(s * alpha + d * (1 - alpha) for s, d in zip(src, dst))
-
-
-def _aura_alphas() -> dict[str, float]:
-    """The peak alpha of each aura blob, read out of the real radial gradients."""
-    css = _strip_comments(_text(HERO_CSS))
-    out = {}
-    for name, rgb in (("sky", "56,174,234"), ("blue", "11,107,199")):
-        hits = re.findall(r"radial-gradient\([^;]*?rgba\(" + rgb + r",\s*(\.\d+)\)", css)
-        assert hits, f"hero.css declares no {name} aura"
-        out[name] = max(float(h) for h in hits)
-    return out
-
-
-def _wash_floor() -> float:
-    """The WEAKEST value of the white wash, which is the worst case for text sitting on it."""
-    css = _strip_comments(_text(HERO_CSS))
-    m = re.search(r"\.hero__scrim\s*\{(.*?)\}", css, re.S)
-    assert m, "hero.css declares no .hero__scrim"
-    vals = [float(a) for a in re.findall(r"rgba\(255,255,255,\s*(\.\d+)\)", m.group(1))]
-    assert vals, "the wash paints nothing"
-    return min(vals)
-
-
-def _scene_cap() -> float:
-    m = re.search(r"\bCAP\s*=\s*([\d.]+)", _text(SCENE_JS))
-    assert m, "scene.js declares no CAP"
-    return float(m.group(1))
-
-
-def _worst_surface():
-    """Every layer at its most aggressive, stacked, with the wash at its weakest. The two aura
-    blobs actually sit in opposite corners and never fully overlap, so this is pessimistic on
-    purpose: if the page passes here it passes anywhere."""
-    a = _aura_alphas()
-    c = _over(SKY_400, GROUND, a["sky"])
-    c = _over(BLUE_600, c, a["blue"])
-    c = _over(BLUE_600, c, _scene_cap())
-    return _over(WHITE, c, _wash_floor())
-
-
-def test_the_busiest_the_hero_can_ever_get_still_reads_at_aa():
-    surface = _worst_surface()
-    head = _ratio(TEXT_STRONG, surface)
-    lead = _ratio(TEXT, surface)
-    assert head >= 7.0, f"the headline is {head:.2f}:1 on the busiest surface"
-    assert lead >= 4.5, f"the lead is {lead:.2f}:1 on the busiest surface"
-
-
-def test_the_ink_ceilings_the_contrast_maths_assumes_are_the_ones_in_the_code():
-    a = _aura_alphas()
-    assert a["sky"] <= 0.26 and a["blue"] <= 0.20, f"the aura got heavier than budgeted: {a}"
-    assert _scene_cap() <= 0.24, "the canvas ink ceiling the contrast maths assumes"
-    assert _wash_floor() >= 0.25, "the wash must never thin out to nothing under the copy"
-
-
-def test_the_scene_never_paints_a_colour_that_is_not_the_brand():
-    src = _text(SCENE_JS)
-    assert re.search(r"\bCAP_NVY\s*=\s*0\.\d+", src), "the second ink ceiling is missing"
-    for r, g, b in re.findall(r'rgba\((\d+),(\d+),(\d+)', src):
-        assert (int(r), int(g), int(b)) in (BLUE_600, TEXT_STRONG), f"stray colour {r},{g},{b}"
-    for fn in ("function blu", "function nvy"):
-        assert fn in src, f"{fn} is the only way alpha reaches the canvas"
-    ink = re.search(r"function ink\([\s\S]*?\n  \}", src)
-    assert ink and "> top ? top :" in ink.group(0), "ink() must clamp to the ceiling it is given"
-
-
-# --- the scene loops, so the pause control is mandatory ---------------------------------------
-
-def test_the_looping_background_ships_the_control_wcag_requires():
-    """WCAG 2.2.2. Motion that starts on its own and runs past five seconds needs a way to stop
-    it. The aura and the canvas both run indefinitely, so this control is not optional."""
-    src = _text(SCENE_JS)
-    assert re.search(r"CYCLE\s*=\s*\d+", src), "the scene no longer declares a cycle"
-    assert 'className = "hero__pause"' in src, "no pause control is built"
-    assert 'aria-pressed' in src and 'aria-label' in src, "the control must announce its state"
-    css = _strip_comments(_text(HERO_CSS))
-    assert ".hero__pause" in css, "the control has no styling"
-
-
-def test_the_pause_control_stops_the_css_aura_too_not_just_the_canvas():
-    """Half a pause is not a pause. The control sets data-scene on the hero and the stylesheet
-    keys the aura's play state off it."""
-    assert 'setAttribute("data-scene", "paused")' in _text(SCENE_JS)
-    css = _strip_comments(_text(HERO_CSS))
-    m = re.search(r'\[data-scene="paused"\][^{]*\{([^}]*)\}', css)
-    assert m and "animation-play-state: paused" in m.group(1), (
-        "the aura keeps running while the canvas is paused")
-
-
-def test_the_control_is_built_by_script_so_there_is_none_without_motion():
-    """With JavaScript off nothing moves, so a pause button would be a dead control. It must be
-    created by scene.js, never sit in the template."""
-    src = _text(STATIC.parents[0] / "templates" / "home.html")
-    assert "hero__pause" not in src, "the template must not ship a control it cannot power"
-    assert 'createElement("button")' in _text(SCENE_JS)
-
-
-def test_the_scene_stops_when_nobody_is_looking():
-    src = _text(SCENE_JS)
-    for gate in ("IntersectionObserver", "visibilitychange", "prefers-reduced-motion: reduce",
-                 "deviceMemory", "saveData", "effectiveType"):
-        assert gate in src, f"scene.js must honour {gate}"
-    assert "cancelAnimationFrame" in src
-
-
-def test_reduced_motion_gets_a_composed_still_frame_not_a_slower_loop():
-    src = _text(SCENE_JS)
-    assert "function still" in src, "there is no still-frame path"
-    still = re.search(r"function still\(\)[\s\S]*?\n  \}", src).group(0)
-    assert "draw()" in still and "requestAnimationFrame" not in still, (
-        "the still path must paint one frame and never schedule another")
-    assert "go()" in src and "if (raf || userPaused || lite) return;" in src, (
-        "nothing may start the loop once the reduced-motion path has been taken")
-
-
-def test_the_aura_is_only_animated_where_motion_is_welcome():
-    css = _strip_comments(_text(HERO_CSS))
-    m = re.search(r"@media \(prefers-reduced-motion: no-preference\)\s*\{", css)
-    assert m, "the aura animation must sit inside a no-preference block"
-    for hit in re.finditer(r"animation:\s*hero-aura", css):
-        assert hit.start() > m.start(), "an aura animation sits outside the no-preference block"
-
-
-def test_the_scene_is_deterministic_so_every_visitor_sees_the_same_still_frame():
-    assert re.search(r"rs\s*=\s*\d+", _text(SCENE_JS)), "no seeded RNG"
-    assert "Math.random" not in _text(SCENE_JS), "Math.random would make the still frame vary"
-
-
-# --- the new files stay off the onboarding motion layer ---------------------------------------
-
-@pytest.mark.parametrize("name", ["hero.css", "reveal.js", "scene.js", "journey.css",
-                                  "inter-4.1-latin-wght.woff2"])
+@pytest.mark.parametrize("name", ["journey.css", INTER.name])
 def test_the_new_filenames_cannot_trip_the_public_page_guard(name):
-    """M-2 forbids these four substrings on the public pages. A file called, say,
-    home-motion.css would contain 'motion.css' and fail that test the moment it loaded."""
+    """M-2 forbids these substrings on the public pages. A file called, say, home-motion.css
+    would contain 'motion.css' and fail that test the moment it loaded."""
     for banned in MOTION_ASSETS:
         assert banned not in name, f"{name} contains {banned!r}"
 
@@ -209,19 +48,21 @@ def test_the_public_pages_still_carry_no_onboarding_motion(saas_cfg, path):
     assert [a for a in MOTION_ASSETS if a in html] == []
 
 
-def test_only_the_homepage_pays_for_the_hero(saas_cfg):
+def test_no_page_loads_the_removed_hero_scene_or_story(saas_cfg):
+    pages = dict(_five_pages(saas_cfg))
     for path in NON_APP_PAGES:
-        html = client_for(saas_cfg).get(path).text
-        want = path == "/"
-        assert ("css/hero.css" in html) is want, f"{path} hero.css presence should be {want}"
-        assert ("js/scene.js" in html) is want, f"{path} scene.js presence should be {want}"
+        pages[path] = client_for(saas_cfg).get(path).text
+    for path, html in pages.items():
+        assert [r for r in REMOVED if r in html] == [], path
+    for rel in REMOVED:
+        assert not (STATIC / rel).exists(), f"{rel} should be deleted"
 
 
-# --- the head contract, with two new blocks in it ---------------------------------------------
+# --- the head contract ------------------------------------------------------------------------
 
-def test_the_locked_head_order_survives_the_new_blocks(saas_cfg):
-    """app.css, then the page stylesheet, then the parser-blocking reveal script. On the five
-    signed-in pages the onboarding motion head still sits between them, untouched."""
+def test_the_locked_head_order_survives(saas_cfg):
+    """app.css first, then the page stylesheets, then the deferred app.js. On the five signed-in
+    pages the onboarding motion head still sits between them, untouched."""
     pages = dict(_five_pages(saas_cfg))
     for path in NON_APP_PAGES:
         pages[path] = client_for(saas_cfg).get(path).text
@@ -229,14 +70,13 @@ def test_the_locked_head_order_survives_the_new_blocks(saas_cfg):
         tags = re.findall(r"<(?:link|script)\b[^>]*>", html)
         at = {}
         for i, tag in enumerate(tags):
-            for asset in ("css/app.css", "css/hero.css", "js/reveal.js", "js/app.js"):
+            for asset in ("css/app.css", "css/journey.css", "js/app.js"):
                 if asset in tag:
                     at.setdefault(asset, i)
-        assert "css/app.css" in at and "js/reveal.js" in at, path
-        assert at["css/app.css"] < at["js/reveal.js"], f"{path}: app.css must come first"
-        assert at["js/reveal.js"] < at["js/app.js"], f"{path}: reveal.js must precede app.js"
-        if "css/hero.css" in at:
-            assert at["css/app.css"] < at["css/hero.css"] < at["js/reveal.js"], path
+        assert "css/app.css" in at and "js/app.js" in at, path
+        assert at["css/app.css"] < at["js/app.js"], f"{path}: app.css must come first"
+        if "css/journey.css" in at:
+            assert at["css/app.css"] < at["css/journey.css"] < at["js/app.js"], path
 
 
 # --- the gradient -----------------------------------------------------------------------------
@@ -266,9 +106,10 @@ def test_no_sheen_survives_on_a_light_button():
 
 
 # --- the font contract ------------------------------------------------------------------------
-# The homepage, privacy and terms keep the device's own font. The sign-up journey adds Inter for
-# Android and Windows (spec D5): one subset file, declared in journey.css only, never preloaded,
-# with a metric-matched local fallback so the swap barely moves text.
+# Every page loads journey.css, which adds Inter for Android and Windows (Apple devices match
+# -apple-system first and download nothing, premium pass v2): one subset file, declared in
+# journey.css only, never preloaded, with a metric-matched local fallback so the swap barely
+# moves text. app.css keeps the device font, so a page without journey.css still reads.
 
 def _builder():
     """tools/fonts/build_inter.py, loaded by path, so the tests and the build share one formula."""
@@ -309,7 +150,7 @@ def test_app_css_keeps_the_device_font_and_never_asks_for_inter():
     m = re.search(r"--font-sans:\s*([^;]+);", css)
     assert m and m.group(1).strip().startswith("system-ui"), (
         f"--font-sans must lead with system-ui, got {m and m.group(1)!r}")
-    for sheet in (APP_CSS, HERO_CSS, STATIC / "css" / "story.css", STATIC / "css" / "motion.css"):
+    for sheet in (APP_CSS, STATIC / "css" / "motion.css"):
         src = _text(sheet)
         assert "Inter Agad" not in src and INTER.name not in src, f"{sheet.name} asks for Inter"
 
@@ -422,13 +263,3 @@ def test_the_headline_measure_is_font_relative_not_glyph_relative():
     mw = re.search(r"max-width:\s*([^;]+);", m.group(1))
     assert mw and mw.group(1).strip().endswith("em"), (
         f"the headline cap must be em-based, got {mw and mw.group(1)!r}")
-
-
-# --- budget -------------------------------------------------------------------------------------
-
-def test_the_hero_layer_stays_inside_its_gzip_cap():
-    """Same headroom policy as the motion caps: an accidental doubling fails, a fix does not."""
-    hero, scene = _gz(HERO_CSS), _gz(SCENE_JS)
-    assert hero <= 2780, f"hero.css gzip {hero} B"
-    assert scene <= 4970, f"scene.js gzip {scene} B"
-    assert hero + scene <= 7750, f"the homepage-only pair is {hero + scene} B"

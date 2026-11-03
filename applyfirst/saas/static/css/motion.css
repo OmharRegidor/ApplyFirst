@@ -14,7 +14,6 @@
   /* 4.3 hooks, every mode. The stepper marker is content and lives in app.css. */
   .status--live { position: relative; isolation: isolate; }
   .status__kw strong { border-radius: 4px; padding: 1px 3px; margin: -1px -3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-  .burst { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; border-radius: inherit; }
   a.btn[data-state="busy"]::before { content: ""; width: 16px; height: 16px; flex: none; border: 2px solid; border-right-color: transparent; border-radius: 50%; }
   .kw[data-new] { position: relative; box-shadow: 0 0 0 2px #38AEEA; }
   @media (forced-colors: active) { .kw[data-new] { outline: 2px solid Highlight; outline-offset: 1px; } }
@@ -75,11 +74,11 @@
     /* 6.8 the peak: server truth, and with JS the tap flag too (data-still = no tap). No text animates. */
     html:not([data-still]) [data-fresh] .live i { animation: af-dot 420ms var(--ease-out) 560ms backwards; }
     html:not([data-still]) [data-fresh] .live i::after { animation: none; }
-    html:not([data-still]) [data-fresh] .live i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #86CBF2; opacity: 0; animation: af-radar 1000ms cubic-bezier(.2, .7, .3, 1) 760ms 2; }
+    /* in place of confetti: one ring, once */
+    html:not([data-still]) [data-fresh] .live i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #86CBF2; opacity: 0; animation: af-ring 900ms var(--ease-out) 980ms both; }
     html:not([data-still], [data-motion="lite"]) [data-fresh] .status__kw strong { animation: af-lit 700ms ease-out 1000ms backwards; }
     html:not([data-still], [data-motion="lite"]) [data-fresh] .status__kw strong:nth-of-type(2) { animation-delay: 1090ms; }
     html:not([data-still], [data-motion="lite"]) [data-fresh] .status__kw strong:nth-of-type(3) { animation-delay: 1180ms; }
-    html[data-motion="lite"] [data-fresh] .live i::before { animation-iteration-count: 1; }
     [data-motion="lite"] .mailcard__head { animation: none; }
 
     /* 6.11 supporting touches */
@@ -103,14 +102,14 @@
     @keyframes af-pill-in { from { opacity: 0; transform: scale(.9); } }
     @keyframes af-pill-out { to { opacity: 0; transform: scale(.9); } }
     @keyframes af-sonar { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.7); } }
-    @keyframes af-fill { from { background-color: #0B6BC7; border-radius: 12px; } to { background-color: #0B2545; border-radius: 24px; } }
+    @keyframes af-fill { from { background-color: #0B6BC7; border-radius: 22px; } to { background-color: #0B2545; border-radius: 20px; } }
     @keyframes af-deliver { from { opacity: 0; transform: translateX(-68px) scale(.8); } 20% { opacity: 1; } }
     @keyframes af-stamp { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.08); } }
     @keyframes af-unread { from { background-color: #DCEFFB; } }
     @keyframes af-hop { from { opacity: 0; transform: translateY(-20px); } 30% { opacity: 1; } }
     @keyframes af-hop-x { from { opacity: 0; transform: translateX(-20px); } 30% { opacity: 1; } }
     @keyframes af-dot { from { transform: scale(0); } 70% { transform: scale(1.35); } }
-    @keyframes af-radar { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(5); } }
+    @keyframes af-ring { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
     @keyframes af-lit { 0%, 100% { background-color: rgba(134, 203, 242, 0); } 20% { background-color: rgba(134, 203, 242, .35); } }
   }
 }

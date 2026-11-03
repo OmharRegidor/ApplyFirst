@@ -1,5 +1,6 @@
-/* Agad sign-up journey. Loaded after app.css by the journey templates only. All but
-   @font-face sits in @layer journey. Terse on purpose: the gzip cap is 8,000 B. */
+/* Agad's look (premium pass v2: one calm ground, hairlines, pill buttons, Inter). Loaded after
+   app.css by every page. All but @font-face sits in @layer journey. Terse on purpose: the gzip
+   cap is 8,000 B. */
 
 /* ---- 1 fonts */
 /* Inter 4.1 (OFL, licenses/OFL-inter.txt), built by tools/fonts/build_inter.py, which also
@@ -13,66 +14,71 @@
 
 @layer journey{
 /* ---- 2 tokens */
-/* Spec 5.3. Light by default, dark follows the phone. --j-primary is the frozen #0B6BC7 in both
-   schemes (motion.css's af-fill starts from it). The second rule points app.css's own tokens at
-   ours, so every app.css rule that reads them follows dark mode without being restated. */
-:root{color-scheme:light dark;--j-ground:#F3F6FA;--j-surface:#FFFFFF;--j-text:#0B2545;--j-muted:#4E5E76;--j-edge:#74859D;--j-link:#0B6BC7;--j-primary:#0B6BC7;--j-primary-hover:#0A5AA8;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.06)}
-:root,.mailcard,.gsi-btn{--ground:var(--j-ground);--surface:var(--j-surface);--sunk:var(--j-ground);--line:var(--j-hairline);--line-strong:var(--j-edge);--text-strong:var(--j-text);--text:var(--j-text);--text-muted:var(--j-muted)}
+/* One ground per scheme: a white page with a #F5F7FA soft tile, or near-black #05080D with
+   #0B1118 cards. Navy ink for headings, one body grey, #0B6BC7 on buttons and links. --j-primary
+   is the frozen #0B6BC7 in both schemes (motion.css's af-fill starts from it). The second rule
+   points app.css's own tokens at ours, so every app.css rule that reads them follows dark mode. */
+:root{color-scheme:light dark;--j-ground:#FFFFFF;--j-surface:#FFFFFF;--j-tile:#F5F7FA;--j-raised:#FFFFFF;--j-text:#0B2545;--j-muted:#3D4B60;--j-edge:#74859D;--j-link:#0B6BC7;--j-primary:#0B6BC7;--j-primary-hover:#1474D0;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.04)}
+:root,.mailcard,.gsi-btn{--ground:var(--j-ground);--surface:var(--j-surface);--sunk:var(--j-tile);--raised:var(--j-raised);--line:var(--j-hairline);--line-strong:var(--j-edge);--text-strong:var(--j-text);--text:var(--j-muted);--text-muted:var(--j-muted)}
 /* The sample email and Google's button stay light in both schemes. var() resolves where it is
    declared, so the island redefines the --j-* values and sits on both mapping rules. */
 .mailcard,.gsi-btn{color-scheme:light}
 .mailcard{color:var(--j-text)}
 @media (prefers-color-scheme:dark){
-:root{--j-ground:#0A111C;--j-surface:#111B2B;--j-text:#E6EDF5;--j-muted:#9DACC0;--j-edge:#6A7B93;--j-link:#5CB8F0;--j-hairline:rgba(255,255,255,.12);--j-attn-fg:#F5C66B;--j-attn-bg:#2A2110;--j-ok-fg:#6FD39A;--j-ok-bg:#10281C;--j-danger-fg:#FF8A80;--j-shadow:0 1px 2px rgba(0,0,0,.5)}
-.mailcard,.gsi-btn{--j-ground:#F3F6FA;--j-surface:#FFFFFF;--j-text:#0B2545;--j-muted:#4E5E76;--j-edge:#74859D;--j-link:#0B6BC7;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.06)}
+:root{--j-ground:#05080D;--j-surface:#0B1118;--j-tile:#0B1118;--j-raised:#111923;--j-text:#F2F5F9;--j-muted:#A3B0C0;--j-edge:#6A7B93;--j-link:#5CB8F0;--j-hairline:rgba(255,255,255,.12);--j-attn-fg:#F5C66B;--j-attn-bg:#2A2110;--j-ok-fg:#6FD39A;--j-ok-bg:#10281C;--j-danger-fg:#FF8A80;--j-shadow:0 1px 2px rgba(0,0,0,.4)}
+.mailcard,.gsi-btn{--tint:var(--sky-50);--tint-2:var(--sky-100);--tint-line:var(--sky-200);--ink:var(--navy-900);--ink-soft:var(--navy-600);--j-ground:#FFFFFF;--j-surface:#FFFFFF;--j-tile:#F5F7FA;--j-raised:#FFFFFF;--j-text:#0B2545;--j-muted:#3D4B60;--j-edge:#74859D;--j-link:#0B6BC7;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.04)}
 }
 /* ---- 3 basecoat-map */
 /* Spec 4.4: Basecoat's names on our palette, then the --color-* aliases its trimmed rules read. */
-:root,.mailcard,.gsi-btn{--background:var(--j-ground);--foreground:var(--j-text);--card:var(--j-surface);--card-foreground:var(--j-text);--primary:#0B6BC7;--primary-foreground:#FFFFFF;--secondary:var(--j-surface);--muted:var(--j-ground);--muted-foreground:var(--j-muted);--border:var(--j-hairline);--input:var(--j-edge);--ring:var(--j-link);--destructive:var(--j-danger-fg);--radius:12px;--color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);--color-card-foreground:var(--card-foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-secondary:var(--secondary);--color-muted:var(--muted);--color-muted-foreground:var(--muted-foreground);--color-border:var(--border);--color-input:var(--input);--color-ring:var(--ring);--color-destructive:var(--destructive)}
+:root,.mailcard,.gsi-btn{--background:var(--j-ground);--foreground:var(--j-text);--card:var(--j-surface);--card-foreground:var(--j-text);--primary:#0B6BC7;--primary-foreground:#FFFFFF;--secondary:var(--j-surface);--muted:var(--j-tile);--muted-foreground:var(--j-muted);--border:var(--j-hairline);--input:var(--j-edge);--ring:var(--j-link);--destructive:var(--j-danger-fg);--radius:12px;--color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);--color-card-foreground:var(--card-foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-secondary:var(--secondary);--color-muted:var(--muted);--color-muted-foreground:var(--muted-foreground);--color-border:var(--border);--color-input:var(--input);--color-ring:var(--ring);--color-destructive:var(--destructive)}
 /* ---- 4 base */
-/* Spec 5.1. Phone sizes by default, computer sizes on (hover:hover) and (pointer:fine), never on
-   width. Type goes through app.css's own tokens (body, h1, h2, .lead, captions, small notes), so
-   no element rule here outranks an app.css class. font-size-adjust none: Inter at its nominal
-   size, and the fallback face's size-adjust keeps working (measured in Task 2). */
-:root{--fs-body:1rem;--fs-lead:var(--fs-body);--fs-small:.9375rem;--fs-caption:.75rem;--fs-h1:1.75rem;--fs-h3:1.25rem}
-body{font-family:-apple-system,BlinkMacSystemFont,"Inter Agad","Inter Agad Fallback",system-ui,"Segoe UI",Roboto,sans-serif;font-size-adjust:none;line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-h1,h2,h3{font-weight:600}
+/* One text size on every device (17px body, 15px small, 13px floor), never switched on width.
+   Type goes through app.css's own tokens, so no element rule here outranks an app.css class.
+   Inter at 400 is not thin, so body text needs no extra weight and no word-spacing. Headings
+   ask for 650: Apple devices draw SF at 650, and Inter (400 to 600) settles at 600. */
+:root{--fs-body:1.0625rem;--fs-lead:var(--fs-body);--fs-small:.9375rem;--fs-caption:.8125rem;--fs-h1:1.75rem;--fs-h3:1.125rem}
+body{font-family:-apple-system,BlinkMacSystemFont,"Inter Agad","Inter Agad Fallback",system-ui,"Segoe UI",Roboto,sans-serif;font-size-adjust:none;font-weight:400;line-height:1.55;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2{font-weight:650;letter-spacing:-.02em}
+h3{font-weight:600}
 :where(a:not(.btn,.gsi-btn,.skip-link)){color:var(--j-link)}
 :focus-visible{outline-color:var(--j-link)}
-.caption{font-weight:500}
-@media (hover:hover) and (pointer:fine){:root{--fs-body:.9375rem;--fs-small:.875rem;--fs-h1:1.875rem}h3{font-size:1rem}}
+@media (hover:hover) and (pointer:fine){:root{--fs-body:1.0625rem;--fs-small:.9375rem;--fs-h1:1.875rem}}
 /* ---- 5 components */
-/* Every Basecoat leak spec 5.2 lists is switched off here by name (tests/test_saas_journey.py). */
-.btn{height:auto;min-height:44px;padding:0 16px;gap:8px;border-radius:var(--r-md);background-clip:border-box;font-size:1rem;font-weight:500;box-shadow:none;transition:none}
+/* Every Basecoat leak spec 5.2 lists is switched off here by name (tests/test_saas_journey.py).
+   Buttons are compact pills: 44px on touch, 40px with a mouse, 15px semibold. */
+.btn{height:auto;min-height:44px;padding:0 20px;gap:8px;border-radius:var(--r-pill);background-clip:border-box;font-size:.9375rem;font-weight:600;letter-spacing:-.006em;box-shadow:none;transition:none}
 .btn:active{transform:none;translate:none}
 .btn:disabled{opacity:1}
 .btn:focus-visible,.input:focus-visible{outline-style:solid}
 .btn svg,.alert>svg{width:20px;height:20px}
 .btn svg[width="16"]{width:16px;height:16px}
 .btn--primary{background-color:var(--j-primary);background-image:none;color:#FFFFFF}
-.btn--secondary{background:var(--j-surface);color:var(--j-text);border-color:var(--j-edge)}
-@media (hover:hover){.btn--primary:hover{background-color:var(--j-primary-hover)}.btn--secondary:hover{background:var(--j-ground)}}
+.btn--secondary{background:transparent;color:var(--j-text);border-color:var(--j-edge)}
+@media (hover:hover){.btn--primary:hover{background-color:var(--j-primary-hover)}.btn--secondary:hover{background:var(--j-tile)}}
 /* Frozen (spec 5.2, 9): disabled and busy stay the af-fill start, and win over hover. */
-.btn--primary:is([disabled],[data-state=busy]){background-color:var(--j-primary);opacity:1;border-radius:var(--r-md)}
-@media (hover:hover) and (pointer:fine){.btn{min-height:40px;font-size:.9375rem}}
+.btn--primary:is([disabled],[data-state=busy]){background-color:var(--j-primary);opacity:1;border-radius:var(--r-pill)}
+@media (hover:hover) and (pointer:fine){.btn{min-height:40px}}
+.btn.btn--lg{min-height:44px;padding:0 24px}
 /* Quiet actions: link colour, and a 44px tap band from ::after (never on a .btn). */
-.text-link,.back-link{position:relative;min-height:0;font-weight:500;text-decoration:none}
+.text-link,.back-link{position:relative;min-height:0;font-weight:600;text-decoration:none}
 .text-link::after,.back-link::after{content:"";position:absolute;inset:50% -8px auto;height:44px;margin-top:-22px}
 .text-link:hover,.back-link:hover{text-decoration:underline}
-/* Fields: label above, control, hint below. The hint keeps its id and aria-describedby. */
+/* Fields: label above, control, hint below. The hint keeps its id and aria-describedby.
+   Inputs: 44px, radius 10, a 3px soft ring on focus around a 2px blue edge. */
 .field>*{order:2}
 .field>:is(.field__label,.input,.add-row){order:0}
 .field>.field__hint{order:1}
-.field__label{display:block;font-size:var(--fs-caption);font-weight:500;line-height:1.4}
+.field__label{display:block;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--j-text)}
 .field__hint{font-size:var(--fs-small);color:var(--j-muted)}
-.input{height:auto;min-height:44px;padding:9px 12px;border:1px solid var(--j-edge);border-radius:var(--r-sm);background:var(--j-surface);color:var(--j-text);font-size:max(16px,1rem);line-height:1.5;box-shadow:none;transition:none}
+.input{height:auto;min-height:44px;padding:9px 14px;font-weight:inherit;letter-spacing:inherit;border:1px solid var(--j-edge);border-radius:10px;background:var(--j-surface);color:var(--j-text);font-size:max(16px,1rem);line-height:1.5;box-shadow:none;transition:none}
 textarea.input{field-sizing:fixed}
 @media (hover:hover){.input:hover{border-color:var(--j-muted)}}
 .input:focus{border-color:var(--j-link)}
+.input:focus-visible{outline-width:1px;outline-offset:0;box-shadow:0 0 0 4px rgba(11,107,199,.25)}
 .input[aria-invalid=true]{border-color:var(--amber-600);box-shadow:inset 0 0 0 1px var(--amber-600)}
-/* Groups never clip: overflow:hidden would cut focus rings. */
-.sheet,.card{background:var(--j-surface);border:1px solid var(--j-hairline);border-radius:var(--r-md);box-shadow:var(--j-shadow);overflow:visible}
-.alert{background:var(--j-ground);border:1px solid var(--j-hairline);border-radius:var(--r-md);color:var(--j-text);line-height:1.5}
+/* Groups never clip: overflow:hidden would cut focus rings. Cards: hairline, 16px, no shadow. */
+.sheet,.card{background:var(--j-surface);border:1px solid var(--j-hairline);border-radius:var(--r-lg);box-shadow:none;overflow:visible}
+.alert{background:var(--j-tile);border:1px solid var(--j-hairline);border-radius:var(--r-md);color:var(--j-text);line-height:1.5}
 .alert>svg{grid-row:auto;translate:none}
 .alert>.icon{color:var(--j-link)}
 .alert--attention{background:var(--j-attn-bg);color:var(--j-attn-fg)}
@@ -85,58 +91,70 @@ textarea.input{field-sizing:fixed}
 .flash>.alert{padding-right:52px}
 .flash__close{position:absolute;top:4px;right:4px;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-md);background:none;color:var(--j-ok-fg)}
 @media (hover:hover){.flash__close:hover{background:var(--j-surface)}}
-.badge{height:auto;overflow:visible;padding:2px 10px 2px 8px;border:0;font-size:var(--fs-caption);font-weight:500;transition:none}
+.badge{height:auto;overflow:visible;padding:2px 10px 2px 8px;border:0;font-size:var(--fs-caption);font-weight:600;transition:none}
 .badge--ok{background:var(--j-ok-bg);color:var(--j-ok-fg)}
 .badge--attention{background:var(--j-attn-bg);color:var(--j-attn-fg)}
 /* High contrast keeps the shapes app.css gave them (a hairline would fade to nothing). */
 @media (forced-colors:active){.btn,.input,.sheet,.card,.alert,.badge{border:1px solid CanvasText}:focus-visible{outline-color:Highlight}}
 /* ---- 6 chrome */
-/* One header, one height on every page, hairline bottom, not sticky, no blur (spec 5.2). */
-.site-header{padding-block:0;background:var(--j-surface);border-bottom:1px solid var(--j-hairline)}
+/* One header on every page: 56px, sticky, a hairline under it, translucent where the browser
+   can blur what scrolls behind it (solid otherwise, and for people who ask for less
+   transparency). The blur never animates. The footer is quiet 13px grey on the page ground. */
+.site-header{position:sticky;top:0;z-index:20;padding-block:0;background:var(--j-surface);border-bottom:1px solid var(--j-hairline)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+.site-header{background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+@media (prefers-color-scheme:dark){.site-header{background:rgba(5,8,13,.72)}}
+@media (prefers-reduced-transparency:reduce){.site-header{background:var(--j-surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+}
 .site-header__in{min-height:56px}
-.brand{color:var(--j-text);font-weight:600}
-/* A light, short footer: the legal links, the contact line and "not affiliated" stay. */
-.site-footer{background:none;box-shadow:none;border-top:1px solid var(--j-hairline);color:var(--j-muted);padding-block:8px 24px}
-.site-footer a{color:var(--j-muted)}
-.site-footer a:hover{color:var(--j-text)}
-.footer__grid{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
-.footer__grid>:first-child{display:none}
-.footer__grid>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
-.footer__small{margin-top:0;padding-top:0;border-top:0}
-/* Too short to cross reveal.js's 90% line on a wide screen: shown outright, and never faded in. */
-.footer__grid>*{opacity:1;transform:none;animation:none}
+.brand{color:var(--j-text);font-weight:600;font-size:1.0625rem;letter-spacing:-.015em}
+.site-header .btn{min-height:36px;padding:0 14px;font-size:.875rem}
+@media (hover:hover) and (pointer:fine){.site-header .btn{min-height:32px}}
+.site-footer{background:none;border-top:1px solid var(--j-hairline);color:var(--j-muted);padding-block:12px 28px;font-size:var(--fs-caption)}
+.site-footer a{color:var(--j-muted);text-decoration:none}
+.site-footer a:hover{color:var(--j-text);text-decoration:underline}
 /* The mark's navy tile melts into the dark header, so dark mode draws its edge. */
 @media (prefers-color-scheme:dark){.site-header .mark{border-radius:8px;box-shadow:0 0 0 1px var(--j-edge)}}
 /* ---- 7 login */
+/* Sign in and the failed sign-in page: one centred card on the soft ground, like an Apple ID
+   sign-in. The card is the raised white (or #111923 in dark) on the tile. */
+.is-auth{background:var(--j-tile)}
 .is-auth main{display:flex;flex-direction:column;justify-content:center}
 .auth{padding-block:24px 48px}
-.auth__sheet{gap:20px;border-color:var(--j-hairline);border-radius:var(--r-md);box-shadow:var(--j-shadow);padding:28px 20px}
+.auth__sheet{gap:20px;background:var(--j-raised);border-color:var(--j-hairline);border-radius:var(--r-lg);box-shadow:var(--j-shadow);padding:28px 20px}
 .auth__head{gap:8px}
 .auth__head .lead{font-size:inherit;line-height:1.5;color:var(--j-muted)}
 .auth .note .icon{color:var(--j-link)}
 .auth__foot{margin-top:16px;text-align:center}
-@media (min-width:640px){.auth{padding-block:64px}.auth__sheet{padding:32px}}
+@media (min-width:640px){.auth{padding-block:72px}.auth__sheet{padding:40px}}
 /* ---- 8 onboarding */
 /* Spec 6.2. Colours, type and corners only, plus Step 4's row gap: every size, place and animation
    the frozen motion files read (spec 9) stays app.css's, and the layout still switches at 960 and
-   1100px. app.css
-   paints these pages with fixed light blues, so three local tokens carry the dark versions. */
+   1100px. Three local tokens carry the dark versions of the light blues app.css paints. */
 :root{--ob-tint:#EEF7FD;--ob-rule:#C9D6E6;--ob-alarm:#FDEEEC}
-@media (prefers-color-scheme:dark){:root{--ob-tint:#15283D;--ob-rule:#2E4057;--ob-alarm:#3A1E1B}}
+@media (prefers-color-scheme:dark){:root{--ob-tint:#122233;--ob-rule:#2E4057;--ob-alarm:#3A1E1B}}
 .ob-main .lead{color:var(--j-muted)}
-.h-mini,.sample__label{font-size:var(--fs-caption);font-weight:500}
+.h-mini,.sample__label{font-size:var(--fs-caption);font-weight:600}
 /* Stepper: passed bars and nodes, the rail's current row and line. */
 .stepper__item.is-passed::before{background:var(--j-text)}
+/* From 960px the rail is a soft tile: ink on #F5F7FA, the current step a raised white row. */
 @media (min-width:960px){
-.ob-main{border-radius:var(--r-md);box-shadow:var(--j-shadow)}
-.stepper__marker,.rail__edit{background:var(--ob-tint)}
-.stepper__item:not(:last-child)::after{background:var(--ob-rule)}
-.is-passed .stepper__node{background:var(--j-text);border-color:var(--j-text);color:var(--j-surface)}
+.ob-main{border-color:var(--j-hairline);border-radius:var(--r-lg);box-shadow:none}
+.ob-main .sheet{padding:0;border-color:transparent;background:none}
+.rail{padding:24px 16px;border-radius:20px;background:var(--j-tile);color:var(--j-muted)}
+.stepper__count,.stepper__item,.rail__help{color:var(--j-muted)}
+.stepper__item:is(.is-passed,[aria-current=step]),.rail__edit{color:var(--j-text)}
+.stepper__marker,.rail__edit{background:var(--j-raised);box-shadow:0 0 0 1px var(--j-hairline)}
+.stepper__item:not(:last-child)::after{background:var(--j-hairline)}
+.stepper__node{background:var(--j-raised);border-color:var(--j-hairline);color:var(--j-muted)}
+.is-passed .stepper__node{background:var(--j-text);border-color:var(--j-text);color:var(--j-raised)}
+[aria-current=step] .stepper__node{background:var(--j-primary);border-color:var(--j-primary);color:#FFFFFF}
+.rail__help{border-top-color:var(--j-hairline)}
 }
-@media (forced-colors:active) and (min-width:960px){.stepper__marker{background:Highlight}.stepper__item[aria-current=step] .stepper__full{forced-color-adjust:none}}
+@media (forced-colors:active) and (min-width:960px){.stepper__node{forced-color-adjust:auto}.stepper__marker{background:Highlight}.stepper__item[aria-current=step]{color:HighlightText}.stepper__item[aria-current=step] .stepper__full{forced-color-adjust:none}}
 /* Step 1 and 2: the route, the sealed-and-sent row, the permission rows. */
 .fromto,.gconf,.kw{background:var(--ob-tint);border-color:var(--j-hairline)}
-.fromto,.gconf,.ledger,.empty,.sample,.mailcard{border-radius:var(--r-md)}
+.fromto,.gconf,.ledger,.empty,.sample,.mailcard{border-radius:var(--r-lg)}
 .fromto .addr{border-color:var(--j-hairline)}
 .fromto__note{color:var(--j-text)}
 .fromto__path i,.gconf__line,.preview__link::before{background:var(--ob-rule)}
@@ -145,9 +163,9 @@ textarea.input{field-sizing:fixed}
 .ledger__icon,.tag--sky{background:var(--ob-tint);color:var(--j-link)}
 .control .icon,.ob-main .disclose>summary .icon,.empty__icon{color:var(--j-muted)}
 .ob-main .disclose{border-block:1px solid var(--j-hairline)}
-.form .paste{background:var(--j-ground);border-color:var(--j-hairline)}
+.form .paste{background:var(--j-tile);border-color:var(--j-hairline)}
 /* Step 3: chips and quick-add pills. No overflow and no box-shadow on .kw: motion.css rings it. */
-.kw,.quick{color:var(--j-text);font-size:var(--fs-small);font-weight:500}
+.kw,.quick{color:var(--j-text);font-size:var(--fs-small);font-weight:600}
 .kw__remove:is(:hover,:focus-visible){background:var(--ob-alarm);color:var(--j-danger-fg)}
 .quick .icon{color:var(--j-link)}
 .quick:hover{background:var(--ob-tint);border-color:var(--j-link)}
@@ -158,16 +176,16 @@ textarea.input{field-sizing:fixed}
 /* ---- 9 dashboard */
 /* Spec 6.3. The status panel, then one 40rem column of three groups of rows, then a plain help
    note. Every selector names a class only dashboard.html prints. The panel frame is motion's
-   (navy, 24px): only its edge colour is set here, the hairline, which vanishes on navy in light
+   (navy, 20px): only its edge colour is set here, the hairline, which vanishes on navy in light
    and is white at 12% in dark. The dark block redraws the fixed light tints of the panels. */
 .dash__stack{max-width:40rem}
 .dash__grid{grid-template-columns:minmax(0,1fr);gap:16px}
 .dash__group{padding:14px 20px 4px}
-.dash__group>.card-title{margin:0;font-size:var(--fs-caption);font-weight:500;letter-spacing:0;color:var(--j-muted)}
+.dash__group>.card-title{margin:0;font-size:var(--fs-caption);font-weight:600;letter-spacing:0;color:var(--j-muted)}
 .dash__row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding-block:12px}
 .dash__row+.dash__row,.dash__group>.disconnect{border-top:1px solid var(--j-hairline)}
 .dash__group>.disconnect{margin:0;padding:0}
-.dash__label{font-weight:500}
+.dash__label{font-weight:600;color:var(--j-text)}
 .dash__value{color:var(--j-muted)}
 .dash__row>:is(.dash__value,.meter,.bar){grid-column:1/-1;margin:0}
 .dash__end{grid-area:1/2}
@@ -177,6 +195,7 @@ textarea.input{field-sizing:fixed}
 .usage-note .icon{color:inherit}
 .usage-note--near{color:var(--j-attn-fg)}
 .usage-note--cap,.chip{color:var(--j-text)}
+.chip{border-color:var(--j-hairline)}
 .chip .icon,.dash .disclose>summary .icon{color:var(--j-muted)}
 .meter--full li.on,.bar__fill--100,.dash .numbered>li::before{background:var(--j-text)}
 .dash .numbered>li::before{color:var(--j-surface)}
@@ -195,11 +214,12 @@ textarea.input{field-sizing:fixed}
 /* ---- 10 signin-failed */
 .auth__icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--j-attn-bg);color:var(--j-attn-fg)}
 /* ---- 11 motion */
-/* Everything that moves waits for no-preference: 100 to 300ms on --ease-land (spec 5.4). */
+/* Everything that moves waits for no-preference: short, on --ease-land, colours and transform
+   only. A hover brightens in 150ms and never bounces. */
 @media (prefers-reduced-motion:no-preference){
-.btn{transition:transform .2s var(--ease-land),background-color .2s var(--ease-land),border-color .2s var(--ease-land)}
+.btn{transition:transform .15s var(--ease-land),background-color .15s var(--ease-land),border-color .15s var(--ease-land)}
 .btn:active{transform:scale(.97)}
-.input{transition:border-color .2s var(--ease-land)}
+.input{transition:border-color .15s var(--ease-land)}
 }
 @media (prefers-reduced-motion:reduce){::details-content{transition:none!important}}
 }

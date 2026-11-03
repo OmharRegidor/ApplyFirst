@@ -5,7 +5,7 @@
 {% block html_attrs %} data-step="0"{% endblock %}
 {% block color_scheme %}light dark{% endblock %}
 {% block theme_color_meta %}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111B2B" media="(prefers-color-scheme: dark)">{% endblock %}
+  <meta name="theme-color" content="#05080D" media="(prefers-color-scheme: dark)">{% endblock %}
 {% block motion_head %}{{ ui.motion_head() }}{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ static_url('vendor/basecoat-1.0.2-agad.css') }}">
@@ -22,7 +22,7 @@
     {%- if retry %}
     {{ ui.gmail_retry_note(retry, gmail_connected) }}
     {%- elif flash | default(none) %}
-    {#- Above the panel and outside .dash__grid, which the reveal layer hides until scrolled to. #}
+    {#- Above the panel and outside .dash__grid, so it is the first thing read. #}
     {{ ui.flash_banner(flash, user.email) }}
     {%- endif %}
 
@@ -60,8 +60,6 @@
     {% endcall %}
     {%- else %}
     {% call ui.status_panel("live", "dash-title", fresh=activated_fresh | default(false),
-                            burst=(static_url('vendor/canvas-confetti-1.9.4.js')
-                                   if ui.CELEBRATE and (activated_fresh | default(false)) else none),
                             arrive=(not retry)) %}
       <h1 id="dash-title">Watching onlinejobs.ph for you</h1>
       <p>We check about every {{ N }} minutes, day and night. New matches go to <strong class="addr-inline">{{ ui.email_text(user.email) }}</strong>.</p>
@@ -78,7 +76,7 @@
     {% endcall %}
     {%- endif %}
 
-    {#- Three groups of rows, each a direct child of .dash__grid (the reveal layer reads .dash__grid > *).
+    {#- Three groups of rows, each a direct child of .dash__grid (the layout reads .dash__grid > *).
         Quiet Edit links replace the old secondary buttons; the panel above keeps the one primary. #}
     <div class="dash__grid">
       {% call ui.sheet("Watching", "watch-title", cls="dash__group") %}

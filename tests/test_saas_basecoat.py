@@ -55,7 +55,7 @@ OWN_VARIABLE = re.compile(r"--(?:spacing|text-(?:xs|sm|base|lg)|font-weight-|lea
 # Markup whose Basecoat rules trim.py drops (its step 4b). A page that writes one gets no styling.
 TRIMMED_MARKUP = re.compile(r"""data-(?:variant|size|orientation|invalid|disabled)\b"""
                             r"""|type=["']?(?:checkbox|radio|range)\b|role=["']?switch\b""")
-MOTION_ASSETS = ("motion.css", "vt.js", "motion.js", "canvas-confetti")      # test M-2
+MOTION_ASSETS = ("motion.css", "vt.js", "motion.js")      # test M-2
 
 
 def _lf_bytes(path: Path) -> bytes:

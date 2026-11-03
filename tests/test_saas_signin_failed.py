@@ -34,7 +34,7 @@ LINE = "You can try again, it only takes a moment."
 HOME_LINK = "Back to the homepage"
 OLD_JSON = "sign-in failed; please try again"
 PROBE = "<script>alert(9)</script>"
-MOTION_ASSETS = ("motion.css", "vt.js", "motion.js", "canvas-confetti")     # test M-2
+MOTION_ASSETS = ("motion.css", "vt.js", "motion.js")     # test M-2
 REASONS = ("google_error", "state", "no_code", "exchange")
 
 
@@ -185,7 +185,7 @@ def test_the_page_wears_the_journey_look(saas_cfg, monkeypatch):
     sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)">', markup)
     assert sheets == [static_assets.static_url(p) for p in (
         "css/app.css", "vendor/basecoat-1.0.2-agad.css", "css/journey.css")]
-    assert markup.index(sheets[-1]) < markup.index(static_assets.static_url("js/reveal.js"))
+    assert markup.index(sheets[-1]) < markup.index(static_assets.static_url("js/app.js"))
     metas = {e.attrs.get("name"): e.attrs for e in elements(markup) if e.tag == "meta"}
     assert metas["color-scheme"]["content"] == "light dark"
     themes = [e.attrs.get("media") for e in elements(markup)

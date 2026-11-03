@@ -18,8 +18,6 @@
 {# Keep false until payments exist. true adds one sentence to the FAQ answer, nothing else. #}
 {% set SHOW_PRICE = false %}
 {% set PRICE_TEXT = "₱199 a month" %}
-{# The one celebration. false removes every data-burst-src, so nothing is prefetched, downloaded or burst. #}
-{% set CELEBRATE = true %}
 {% set STEPS = [("Gmail", "Connect Gmail"), ("Details", "Your details"), ("Keywords", "Keywords"), ("Preview", "Preview")] %}
 {% set QUICK_KEYWORDS = ["virtual assistant", "customer service", "data entry", "social media manager", "graphic designer", "video editor", "web developer", "content writer"] %}
 
@@ -36,9 +34,9 @@
 <input type="hidden" name="csrf" value="{{ token }}">
 {%- endmacro %}
 
-{# The brand mark: navy square, white chevron, sky dot. inverse=true is the footer version on navy. #}
-{% macro mark(inverse=false) -%}
-<svg class="mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8.5" fill="{{ '#FFFFFF' if inverse else '#0B2545' }}"/><path d="M9.5 23.5 16 11l6.5 12.5" fill="none" stroke="{{ '#0B2545' if inverse else '#FFFFFF' }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="9.6" r="3.9" fill="#38AEEA" stroke="{{ '#FFFFFF' if inverse else '#0B2545' }}" stroke-width="1.6"/></svg>
+{# The brand mark: navy square, white chevron, sky dot. #}
+{% macro mark() -%}
+<svg class="mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8.5" fill="#0B2545"/><path d="M9.5 23.5 16 11l6.5 12.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="9.6" r="3.9" fill="#38AEEA" stroke="#0B2545" stroke-width="1.6"/></svg>
 {%- endmacro %}
 
 {# An email address that may only break after the @ or a dot of the name, never mid-word. Each piece is an
@@ -64,13 +62,16 @@
 <a class="gsi-btn{% if block %} gsi-btn--block{% endif %}" href="/auth/login"><img src="{{ static_url('brand/google-g.png') }}" width="20" height="20" alt=""><span>Continue with Google</span></a>
 {%- endmacro %}
 
-{# The sign-up block. Invite mode: the invite is the primary, Google sits under "Already invited?". #}
+{# The sign-up block. Invite mode: two pills side by side, the invite as the primary and Google beside
+   it (screen readers hear "Already invited?" first), then one caption under both. #}
 {% macro cta_block() -%}
 <div class="cta">
 {%- if INVITE_ONLY %}
-  {{ link_button(INVITE_MAILTO, "Ask for a beta invite", icon_name="mail", size="lg") }}
+  <div class="cta__pair">
+    {{ link_button(INVITE_MAILTO, "Ask for a beta invite") }}
+    <span class="visually-hidden">Already invited?</span>{{ google_button() }}
+  </div>
   <p class="cta__note">We add beta users one by one. No mail app? Email <span class="select-all">{{ CONTACT_EMAIL }}</span></p>
-  <div class="cta__signin"><span class="cta__lbl">Already invited?</span>{{ google_button() }}</div>
 {%- else %}
   {{ google_button(block=true) }}
   <p class="cta__micro"><strong>We don't apply for you. We help you get there early.</strong></p>
@@ -183,10 +184,6 @@
 <span class="tag tag--{{ tone }}">{{ label }}</span>
 {%- endmacro %}
 
-{% macro time_chip(text) -%}
-<span class="time-chip">{{ icon('clock', 16) }}{{ text }}</span>
-{%- endmacro %}
-
 {# Display-only keyword pill (dashboard). #}
 {% macro chip(text) -%}
 <li class="chip">{{ icon('tag', 16) }}<span>{{ text }}</span></li>
@@ -217,7 +214,7 @@
 
 {# The onboarding frame: stepper (a left rail at 960 px and wider), then the content column.
    People who already finished setup are editing, not onboarding: they get a plain label instead of
-   the stepper, plus "Back to dashboard". #}
+   the stepper, plus "Back to dashboard". From 960 px the rail is a soft tile beside the form card. #}
 {% macro onboarding_shell(step, activated=false, wide=false) -%}
 <div class="ob-page">
   <div class="container--app ob-layout{% if wide %} ob-layout--wide{% endif %}">
@@ -252,11 +249,12 @@
 
 {# The dashboard's single status panel. kind: gmail (amber), empty (white), paused (sky), live (navy).
    data-panel is a test hook: exactly one per dashboard render.
-   fresh=true is the just-activated switch-on, burst is the confetti file to fetch, arrive=true is
-   the sealed-and-sent return from Google. All three are live-panel hooks and all three are optional. #}
-{% macro status_panel(kind, title_id, fresh=false, burst=none, arrive=false) -%}
+   fresh=true is the just-activated switch-on (motion.css rings the live dot once), arrive=true is
+   the sealed-and-sent return from Google. Both are live-panel hooks and both are optional. The live
+   panel is the app's one dark tile. #}
+{% macro status_panel(kind, title_id, fresh=false, arrive=false) -%}
 {%- set well = {"gmail": "mail", "empty": "tag", "paused": "clock"} -%}
-<section class="status status--{{ kind }}{% if kind == 'live' %} on-dark{% endif %}" data-panel="{{ kind }}"{% if fresh %} data-fresh{% endif %}{% if burst %} data-burst-src="{{ burst }}"{% endif %}{% if arrive %} data-arrive-gmail{% endif %} aria-labelledby="{{ title_id }}">
+<section class="status status--{{ kind }}" data-panel="{{ kind }}"{% if fresh %} data-fresh{% endif %}{% if arrive %} data-arrive-gmail{% endif %} aria-labelledby="{{ title_id }}">
   {%- if kind == "live" %}
   <span class="live"><i aria-hidden="true"></i>Live</span>
   {%- else %}
@@ -290,20 +288,8 @@
 </div>
 {%- endmacro %}
 
-{# The permission statement. "full" on the homepage (four rows), "short" on Step 1 (three rows).
-   Both versions live here so the wording stays in sync. #}
-{% macro ledger(variant="full") -%}
-{%- if variant == "full" %}
-<div class="ledger" role="group" aria-label="What the Gmail permission means">
-  <div class="ledger__head"><span>One permission</span><code>gmail.send</code></div>
-  <dl>
-    <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('send') }}</span><dt>What we do</dt><dd>Send your applications to your own inbox. That's it.</dd></div>
-    <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('eye-off') }}</span><dt>What this permission can't do</dt><dd>Open, read, search, or delete your emails. See your password.</dd></div>
-    <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('shield-check') }}</span><dt>What we promise never to do</dt><dd>Email employers, your contacts, or anyone else from your account.</dd></div>
-    <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('log-out') }}</span><dt>You're in control</dt><dd>Disconnect any time from your dashboard, or remove Agad in your <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Google Account<span class="visually-hidden"> (opens in a new tab)</span></a>.</dd></div>
-  </dl>
-</div>
-{%- else %}
+{# The permission statement on Step 1: three rows. #}
+{% macro ledger() -%}
 <div class="ledger ledger--short" role="group" aria-label="What connecting Gmail means">
   <dl>
     <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('send', 18) }}</span><dt>We do</dt><dd>Send your applications to your own inbox.</dd></div>
@@ -311,13 +297,11 @@
     <div class="ledger__row"><span class="ledger__icon" aria-hidden="true">{{ icon('shield-check', 18) }}</span><dt>We will never</dt><dd>Email employers or anyone else from your account.</dd></div>
   </dl>
 </div>
-{%- endif %}
 {%- endmacro %}
 
-{# From your Gmail to your Gmail. The address always gets its own full-width row. row=true (homepage only,
-   short example address) lays From, route, To side by side at 640 px. dark=true sits on the navy band. #}
-{% macro from_to(addr, initial, note, dark=false, row=false) -%}
-<div class="fromto{% if dark %} fromto--dark{% endif %}{% if row %} fromto--row{% endif %}" role="group" aria-label="Where your applications go">
+{# From your Gmail to your Gmail. The address always gets its own full-width row. #}
+{% macro from_to(addr, initial, note) -%}
+<div class="fromto" role="group" aria-label="Where your applications go">
   <div class="fromto__end"><span class="avatar" aria-hidden="true">{{ initial }}</span><span class="fromto__label">From</span><span class="addr">{{ email_text(addr) }}</span></div>
   <div class="fromto__path"><i aria-hidden="true"></i><span class="fromto__node" aria-hidden="true">{{ icon('mail', 14) }}</span><span class="fromto__via">Sent through your own Gmail</span></div>
   <div class="fromto__end"><span class="avatar" aria-hidden="true">{{ initial }}</span><span class="fromto__label">To</span><span class="addr">{{ email_text(addr) }}</span></div>
@@ -342,11 +326,6 @@
   <div class="letter__part"><span class="letter__label">Subject to paste</span><p class="paste">{{ subject }}</p></div>
   <div class="letter__part"><span class="letter__label">Message, ready to paste</span><div class="paste paste--block"><pre class="letter__text" id="preview-letter">{{ message }}</pre></div></div>
 </div>
-{%- endmacro %}
-
-{# The route: numbered nodes on a thin line. Only for real sequences. #}
-{% macro route(horizontal=false) -%}
-<ol class="route{% if horizontal %} route--h{% endif %}">{{ caller() }}</ol>
 {%- endmacro %}
 
 {# "On this page" links for the legal pages. items are (h2 id, h2 text) pairs, so the link text is the heading. #}

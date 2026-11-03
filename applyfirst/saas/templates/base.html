@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
   {% block motion_head %}{% endblock %}
   {% block page_css %}{% endblock %}
-  <script src="{{ static_url('js/reveal.js') }}"></script>
   <link rel="icon" href="{{ static_url('brand/favicon.svg') }}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{{ static_url('brand/apple-touch-icon.png') }}">
   <script src="{{ static_url('js/app.js') }}" defer></script>
@@ -20,7 +19,7 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header{% if user %} site-header--app{% endif %}">
+  <header class="site-header">
     <div class="{{ 'container--app' if user else 'container' }} site-header__in">
       <a class="brand" href="/">{% block brand_mark %}{{ ui.mark() }}{% endblock %}Agad</a>
       {%- if user %}
@@ -38,13 +37,9 @@
   </header>
   <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
   <p id="live" class="visually-hidden" aria-live="polite"></p>
-  <footer class="site-footer on-dark">
+  <footer class="site-footer">
     <div class="{{ 'container--app' if user else 'container' }}">
       <div class="footer__grid">
-        <div>
-          <a class="brand" href="/">{{ ui.mark(inverse=true) }}Agad</a>
-          <p class="footer__blurb">Apply Agad. Be first on onlinejobs.ph. Applications land in your own Gmail, and you send them yourself.</p>
-        </div>
         <nav aria-label="Legal">
           <ul class="footer__links">
             <li><a href="/privacy">Privacy Policy</a></li>

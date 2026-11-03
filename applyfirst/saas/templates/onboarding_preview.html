@@ -4,7 +4,7 @@
 {% block title %}Preview · Agad{% endblock %}
 {% block color_scheme %}light dark{% endblock %}
 {% block theme_color_meta %}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111B2B" media="(prefers-color-scheme: dark)">{% endblock %}
+  <meta name="theme-color" content="#05080D" media="(prefers-color-scheme: dark)">{% endblock %}
 {% block body_class %}is-onboarding{% endblock %}
 {% block html_attrs %} data-step="4"{% endblock %}
 {% block motion_head %}{{ ui.motion_head() }}{% endblock %}
@@ -61,7 +61,7 @@
         <p class="caption">You can change your keywords or message any time.</p>
       </div>
       {%- else %}
-      <form class="activate actions" method="post" action="/onboarding/activate"{% if ui.CELEBRATE %} data-burst-src="{{ static_url('vendor/canvas-confetti-1.9.4.js') }}"{% endif %}>
+      <form class="activate actions" method="post" action="/onboarding/activate">
         {{ ui.csrf_field(csrf_token) }}
         {{ ui.button("Start watching for jobs", size="lg", busy="Starting") }}
         <p class="caption">You can change your keywords or message any time.</p>

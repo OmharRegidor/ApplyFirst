@@ -29,17 +29,17 @@ from _saas_client import client_for
 APP_CSS = STATIC / "css" / "app.css"
 MOTION_CSS = STATIC / "css" / "motion.css"
 BASE_HTML = TEMPLATES / "base.html"
-MOTION_ASSETS = ("motion.css", "vt.js", "motion.js", "canvas-confetti")      # test M-2
+MOTION_ASSETS = ("motion.css", "vt.js", "motion.js")      # test M-2
 SECTIONS = ("fonts", "tokens", "basecoat-map", "base", "components", "chrome", "login",
             "onboarding", "dashboard", "signin-failed", "motion")
-# Spec 4.2: the seven templates that may ever load the look.
+# Spec 4.2, widened by the premium redesign (brief decision 10): every page loads the look.
 SPEC_JOURNEY = {"login.html", "onboarding_connect_gmail.html", "onboarding_profile.html",
                 "onboarding_keywords.html", "onboarding_preview.html", "dashboard.html",
-                "signin_failed.html"}
+                "signin_failed.html", "home.html", "privacy.html", "terms.html"}
 PAGE_TEMPLATES = sorted(p.name for p in TEMPLATES.glob("*.html")
                         if not p.name.startswith("_") and p.name != "base.html")
-KEEP_TODAY = ("/", "/privacy", "/terms")                                     # spec D1
-J_TOKENS = {"--j-ground", "--j-surface", "--j-text", "--j-muted", "--j-edge", "--j-link",
+WIDENED = ("/", "/privacy", "/terms")             # joined the look in the premium redesign
+J_TOKENS = {"--j-ground", "--j-surface", "--j-tile", "--j-raised", "--j-text", "--j-muted", "--j-edge", "--j-link",
             "--j-primary", "--j-primary-hover", "--j-hairline", "--j-attn-fg", "--j-attn-bg",
             "--j-ok-fg", "--j-ok-bg", "--j-danger-fg", "--j-shadow"}
 SCHEME_FREE = {"--j-primary", "--j-primary-hover"}      # the frozen blue and its hover, both modes
@@ -183,8 +183,9 @@ def _styles_the_primary(part: str) -> bool:
 
 
 def test_no_journey_rule_gives_the_primary_an_image_a_fade_or_other_corners():
-    """motion.css's af-fill morph starts from a flat #0B6BC7 at 12px and opacity 1 (spec 5.2).
-    background-image may only be none, which is how journey removes app.css's gradient."""
+    """motion.css's af-fill morph starts from a flat #0B6BC7 pill (premium pass v2: 22px, half the
+    44px Activate button) at opacity 1. background-image may only be none, which is how journey
+    removes app.css's gradient, and any corner it sets is the pill."""
     bad = []
     for sel, body, _chain in RULES:
         if not any(_styles_the_primary(p) for p in _parts(sel)):
@@ -197,7 +198,7 @@ def test_no_journey_rule_gives_the_primary_an_image_a_fade_or_other_corners():
             bad.append((sel, "background", shorthand))
         if "opacity" in d and float(d["opacity"].replace("!important", "")) < 1:
             bad.append((sel, "opacity", d["opacity"]))
-        if "border-radius" in d and d["border-radius"] != "var(--r-md)":
+        if "border-radius" in d and d["border-radius"] != "var(--r-pill)":
             bad.append((sel, "border-radius", d["border-radius"]))
     assert bad == []
 
@@ -211,7 +212,7 @@ def test_the_journey_primary_is_flat_blue_and_disabled_or_busy_wins_over_hover()
     assert hover and len(held) == 1, "one rule holds the disabled and the busy primary"
     d = decls(RULES[held[0]][1])
     assert (d.get("background-color"), d.get("opacity"), d.get("border-radius")) == (
-        "var(--j-primary)", "1", "var(--r-md)")
+        "var(--j-primary)", "1", "var(--r-pill)")
     assert held[0] > max(hover), "the held rule must come after every hover rule to win"
 
 
@@ -219,7 +220,7 @@ def test_the_journey_primary_is_flat_blue_and_disabled_or_busy_wins_over_hover()
 def test_the_primary_is_the_frozen_blue_in_both_schemes(scheme):
     t = tokens(JOURNEY, scheme)
     assert t["--j-primary"].upper() == "#0B6BC7"
-    assert t["--j-primary-hover"].upper() == "#0A5AA8"
+    assert t["--j-primary-hover"].upper() == "#1474D0"      # a slight brighten, white text 4.73:1
 
 
 def test_journey_css_leaves_the_live_panel_frame_alone():
@@ -275,21 +276,26 @@ def test_both_schemes_define_every_journey_token():
 
 # (scheme, foreground, background, the ratio spec 5.3 records). A token name or a literal hex.
 CONTRAST = [
-    ("light", "--j-text", "--j-ground", 14.20), ("light", "--j-text", "--j-surface", 15.39),
-    ("light", "--j-muted", "--j-ground", 6.08), ("light", "--j-muted", "--j-surface", 6.59),
-    ("light", "--j-edge", "--j-ground", 3.47), ("light", "--j-edge", "--j-surface", 3.76),
-    ("light", "--j-link", "--j-ground", 4.91), ("light", "--j-link", "--j-surface", 5.33),
+    ("light", "--j-text", "--j-ground", 14.45), ("light", "--j-text", "--j-surface", 15.39),
+    ("light", "--j-muted", "--j-ground", 7.46), ("light", "--j-muted", "--j-surface", 7.94),
+    ("light", "--j-edge", "--j-ground", 3.53), ("light", "--j-edge", "--j-surface", 3.76),
+    ("light", "--j-link", "--j-ground", 5.00), ("light", "--j-link", "--j-surface", 5.33),
     ("light", "#FFFFFF", "--j-primary", 5.33), ("light", "--j-attn-fg", "--j-attn-bg", 6.9),
     ("light", "--j-ok-fg", "--j-ok-bg", 6.38), ("light", "--j-danger-fg", "--j-surface", 6.5),
     ("light", "--j-link", "--j-attn-bg", 4.5),          # the links inside the amber #form-error box
-    ("dark", "--j-text", "--j-ground", 16.04), ("dark", "--j-text", "--j-surface", 14.64),
-    ("dark", "--j-muted", "--j-ground", 8.20), ("dark", "--j-muted", "--j-surface", 7.48),
-    ("dark", "--j-edge", "--j-ground", 4.39), ("dark", "--j-edge", "--j-surface", 4.00),
-    ("dark", "--j-link", "--j-ground", 8.62), ("dark", "--j-link", "--j-surface", 7.87),
-    ("dark", "#FFFFFF", "--j-primary", 5.33), ("dark", "--j-primary", "--j-ground", 3.55),
-    ("dark", "--j-primary", "--j-surface", 3.24), ("dark", "--j-attn-fg", "--j-attn-bg", 9.95),
-    ("dark", "--j-ok-fg", "--j-ok-bg", 8.54), ("dark", "--j-danger-fg", "--j-surface", 7.57),
+    ("light", "--j-text", "--j-tile", 14.34), ("light", "--j-muted", "--j-tile", 8.24),
+    ("light", "--j-link", "--j-tile", 4.96), ("light", "--j-edge", "--j-tile", 3.5),
+    ("light", "#FFFFFF", "--j-primary-hover", 4.73),
+    ("dark", "--j-text", "--j-ground", 16.59), ("dark", "--j-text", "--j-surface", 15.00),
+    ("dark", "--j-muted", "--j-ground", 9.10), ("dark", "--j-muted", "--j-surface", 8.60),
+    ("dark", "--j-edge", "--j-ground", 4.49), ("dark", "--j-edge", "--j-surface", 4.06),
+    ("dark", "--j-link", "--j-ground", 8.83), ("dark", "--j-link", "--j-surface", 7.99),
+    ("dark", "#FFFFFF", "--j-primary", 5.33), ("dark", "--j-primary", "--j-ground", 3.64),
+    ("dark", "--j-primary", "--j-surface", 3.29), ("dark", "--j-attn-fg", "--j-attn-bg", 9.95),
+    ("dark", "--j-ok-fg", "--j-ok-bg", 8.54), ("dark", "--j-danger-fg", "--j-surface", 7.68),
     ("dark", "--j-link", "--j-attn-bg", 4.5),
+    ("dark", "--j-text", "--j-raised", 16.18), ("dark", "--j-muted", "--j-raised", 8.03),
+    ("dark", "--j-link", "--j-raised", 8.06), ("dark", "--j-edge", "--j-raised", 4.1),
 ]
 _EDGES = {"--j-edge", "--j-primary"}                # control edges and large shapes: 3 to 1
 
@@ -307,9 +313,9 @@ def test_contrast_computed_from_the_real_tokens(scheme, fg, bg, want):
 def test_app_css_tokens_follow_the_journey_tokens():
     """Repointed once in section 2, so every app.css rule that reads them follows dark mode."""
     want = {"--ground": "var(--j-ground)", "--surface": "var(--j-surface)",
-            "--sunk": "var(--j-ground)", "--line": "var(--j-hairline)",
+            "--sunk": "var(--j-tile)", "--raised": "var(--j-raised)", "--line": "var(--j-hairline)",
             "--line-strong": "var(--j-edge)", "--text-strong": "var(--j-text)",
-            "--text": "var(--j-text)", "--text-muted": "var(--j-muted)"}
+            "--text": "var(--j-muted)", "--text-muted": "var(--j-muted)"}
     rules = [decls(b) for s, b, c in RULES
              if _plain(c) and {":root", ".mailcard", ".gsi-btn"} <= set(_parts(s))]
     got = {k: v for d in rules for k, v in d.items() if k in want}
@@ -371,7 +377,7 @@ def test_journey_supplies_every_variable_the_trimmed_basecoat_reads():
 
 def test_the_journey_body_uses_the_inter_stack_at_nominal_size():
     """Apple devices match -apple-system first and never fetch Inter. font-size-adjust is none,
-    measured in Task 2: .546 also keeps Inter nominal but cancels the fallback's size-adjust."""
+    so the font sits at its nominal size and the fallback's size-adjust keeps working."""
     bodies = [decls(b) for s, b, _c in RULES if s == "body"]
     assert len(bodies) == 1, "journey.css styles body exactly once"
     stack = re.sub(r"\s*,\s*", ", ", bodies[0].get("font-family", ""))
@@ -384,14 +390,18 @@ def test_type_follows_spec_5_1_through_app_css_own_tokens():
              for k, v in decls(b).items() if k.startswith("--fs-")}
     assert {k: phone.get(k) for k in ("--fs-body", "--fs-small", "--fs-caption", "--fs-h1",
                                       "--fs-h3")} == {
-        "--fs-body": "1rem", "--fs-small": ".9375rem", "--fs-caption": ".75rem",
-        "--fs-h1": "1.75rem", "--fs-h3": "1.25rem"}
+        "--fs-body": "1.0625rem", "--fs-small": ".9375rem", "--fs-caption": ".8125rem",
+        "--fs-h1": "1.75rem", "--fs-h3": "1.125rem"}
     pc = {k: v for s, b, c in RULES
           if c[1:] == ("@media (hover:hover) and (pointer:fine)",) and ":root" in _parts(s)
           for k, v in decls(b).items()}
     assert {k: pc.get(k) for k in ("--fs-body", "--fs-small", "--fs-h1")} == {
-        "--fs-body": ".9375rem", "--fs-small": ".875rem", "--fs-h1": "1.875rem"}
-    assert _declared("h1", "font-weight") == "600" == _declared("h3", "font-weight")
+        "--fs-body": "1.0625rem", "--fs-small": ".9375rem", "--fs-h1": "1.875rem"}
+    # Premium pass v2: 17px body on every device, Inter at 400 (not thin), headings 650 (SF draws
+    # 650, Inter settles at its 600 ceiling), h3 600.
+    assert _declared("h1", "font-weight") == "650" == _declared("h2", "font-weight")
+    assert _declared("h3", "font-weight") == "600"
+    assert _declared("body", "font-weight") == "400"
 
 
 def test_type_never_switches_on_width_alone():
@@ -672,7 +682,7 @@ def test_only_spec_templates_can_join_the_journey():
 @pytest.mark.parametrize("name", PAGE_TEMPLATES)
 def test_the_journey_look_loads_on_exactly_the_listed_templates(name):
     """Listed: page_css links Basecoat then journey.css (both hashed), the page asks for light
-    and dark, and the two theme colours are the header surface of each scheme. Not listed:
+    and dark, and the two theme colours are the page ground of each scheme. Not listed:
     the template names neither file and keeps base.html's light defaults."""
     src = (TEMPLATES / name).read_text(encoding="utf-8")
     if name not in JOURNEY_TEMPLATES:
@@ -685,26 +695,26 @@ def test_the_journey_look_loads_on_exactly_the_listed_templates(name):
     metas = dict((s, c.upper()) for c, s in re.findall(
         r'<meta name="theme-color" content="(#[0-9A-Fa-f]{6})" '
         r'media="\(prefers-color-scheme: (light|dark)\)">', _block(src, "theme_color_meta") or ""))
-    assert metas == {s: tokens(JOURNEY, s)["--j-surface"].upper() for s in ("light", "dark")}
+    assert metas == {s: tokens(JOURNEY, s)["--j-ground"].upper() for s in ("light", "dark")}
 
 
-@pytest.mark.parametrize("path", KEEP_TODAY)
-def test_the_pages_that_keep_todays_look_never_load_the_journey_files(saas_cfg, path):
+@pytest.mark.parametrize("path", WIDENED)
+def test_the_homepage_and_legal_pages_load_basecoat_and_journey_css(saas_cfg, path):
     resp = client_for(saas_cfg).get(path)
     assert resp.status_code == 200
-    assert "basecoat" not in resp.text and "journey.css" not in resp.text
+    assert stylesheets(resp.text) == LOGIN_SHEETS
 
 
-# Rendered by base.html today, byte for byte. The two new blocks must default to exactly this.
-TODAY_HEAD = ('\n  <meta name="color-scheme" content="light">\n'
-              '  <meta name="theme-color" content="#F3F6FA">\n  <title>')
-
-
-@pytest.mark.parametrize("path", KEEP_TODAY)
-def test_the_new_head_blocks_render_todays_bytes_by_default(saas_cfg, path):
-    html = client_for(saas_cfg).get(path).text.replace("\r\n", "\n")
-    assert TODAY_HEAD in html
-    assert html.count('name="theme-color"') == 1 and html.count('name="color-scheme"') == 1
+@pytest.mark.parametrize("path", WIDENED)
+def test_the_homepage_and_legal_pages_follow_the_phone_light_or_dark(saas_cfg, path):
+    html = client_for(saas_cfg).get(path).text
+    assert html.count('name="color-scheme"') == 1
+    assert '<meta name="color-scheme" content="light dark">' in html
+    found = dict((s, c.upper()) for c, s in re.findall(
+        r'<meta name="theme-color" content="(#[0-9A-Fa-f]{6})" '
+        r'media="\(prefers-color-scheme: (light|dark)\)">', html))
+    assert html.count('name="theme-color"') == 2
+    assert found == {s: tokens(JOURNEY, s)["--j-ground"].upper() for s in ("light", "dark")}
 
 
 def test_base_offers_the_blocks_the_journey_pages_fill():
@@ -713,7 +723,7 @@ def test_base_offers_the_blocks_the_journey_pages_fill():
     assert ('{% block theme_color_meta %}<meta name="theme-color" content="'
             '{% block theme_color %}#F3F6FA{% endblock %}">{% endblock %}') in src
     assert src.index("{% block motion_head %}") < src.index("{% block page_css %}") < \
-        src.index("js/reveal.js"), "page_css stays after the motion head (M-1)"
+        src.index("js/app.js"), "page_css stays after the motion head (M-1)"
 
 
 NEW_FILES = ("tools/basecoat/basecoat-1.0.2.cdn.min.css", "tools/basecoat/trim.py",
@@ -776,8 +786,8 @@ from test_saas_pages import CHROME, UAS
 
 LOGIN_SHEETS = ["css/app.css", "vendor/basecoat-1.0.2-agad.css", "css/journey.css"]
 JOURNEY_THEME = [
-    {"name": "theme-color", "content": "#FFFFFF", "media": "(prefers-color-scheme: light)"},
-    {"name": "theme-color", "content": "#111B2B", "media": "(prefers-color-scheme: dark)"},
+    {"name": "theme-color", "content": tokens(read_css(JOURNEY_CSS), scheme)["--j-ground"],
+     "media": f"(prefers-color-scheme: {scheme})"} for scheme in ("light", "dark")
 ]
 
 
@@ -799,7 +809,7 @@ def head_urls(markup: str) -> list[str]:
 
 def assert_journey_head(markup: str) -> None:
     """Spec 4.2: Basecoat then journey.css, both hashed by static_url(), after app.css and
-    after the motion head (when the page has one), before the parser-blocking reveal.js."""
+    after the motion head (when the page has one), before the deferred app.js."""
     urls = head_urls(markup)
     basecoat = static_assets.static_url("vendor/basecoat-1.0.2-agad.css")
     journey = static_assets.static_url("css/journey.css")
@@ -807,8 +817,8 @@ def assert_journey_head(markup: str) -> None:
         assert re.fullmatch(r"/static/[\w./-]+\?v=[0-9a-f]{12}", url), f"not hashed: {url}"
         assert urls.count(url) == 1, f"{url} linked {urls.count(url)} times"
     order = [urls.index(u) for u in (static_assets.static_url("css/app.css"), basecoat, journey,
-                                     static_assets.static_url("js/reveal.js"))]
-    assert order == sorted(order), f"head order is app.css, basecoat, journey, reveal.js: {urls}"
+                                     static_assets.static_url("js/app.js"))]
+    assert order == sorted(order), f"head order is app.css, basecoat, journey, app.js: {urls}"
     motion = [i for i, u in enumerate(urls)
               if re.search(r"/(?:motion\.css|vt\.js|motion\.js)\?", u)]
     assert all(i < urls.index(basecoat) for i in motion), f"page_css follows motion_head: {urls}"
@@ -852,10 +862,11 @@ def test_login_follows_the_phone_light_or_dark(saas_cfg):
 
 
 @pytest.mark.parametrize("path", ["/", "/privacy", "/terms"])
-def test_pages_outside_the_journey_keep_one_light_theme_colour(saas_cfg, path):
+def test_the_homepage_and_legal_pages_carry_the_journey_theme_colours(saas_cfg, path):
     markup = client_for(saas_cfg).get(path).text
-    assert meta_attrs(markup, "color-scheme") == [{"name": "color-scheme", "content": "light"}]
-    assert meta_attrs(markup, "theme-color") == [{"name": "theme-color", "content": "#F3F6FA"}]
+    assert meta_attrs(markup, "color-scheme") == [
+        {"name": "color-scheme", "content": "light dark"}]
+    assert meta_attrs(markup, "theme-color") == JOURNEY_THEME
 
 
 def test_login_shows_the_brand_mark_once_in_the_header(saas_cfg):
@@ -872,17 +883,18 @@ def test_login_shows_the_brand_mark_once_in_the_header(saas_cfg):
 _DARK_ONLY = re.compile(r"@media \(prefers-color-scheme:\s*dark\)")
 
 
-def test_the_short_footer_never_waits_for_a_reveal_it_cannot_get():
-    """reveal.js shows a target only once it crosses into the top 90 percent of the window, and
-    until then app.css holds every .footer__grid child at opacity 0. Section 6 makes the footer one
-    short row, so on a laptop or desktop scrolled to the end the row still sits in that bottom
-    tenth, and the Privacy, Terms and contact links would stay invisible. Section 6 shows them
-    outright. animation:none matters too: on a phone the row does cross the line, and the reveal's
-    fade would blink the links out and back in."""
-    reveal = (STATIC / "js" / "reveal.js").read_text(encoding="utf-8")
-    assert ".footer__grid > *" in reveal and '"0px 0px -10% 0px"' in reveal, "the premise moved"
-    got = {p: _declared(".footer__grid>*", p) for p in ("opacity", "transform", "animation")}
-    assert got == {"opacity": "1", "transform": "none", "animation": "none"}
+def test_the_short_footer_is_never_hidden_or_moved():
+    """The scroll reveal is gone (brief decision 11), so the Privacy, Terms and contact links are
+    simply there: no rule in app.css or journey.css may fade or shift a .footer__grid child."""
+    bad = []
+    for sheet in (APP_CSS, JOURNEY_CSS):
+        for sel, body, _chain in iter_rules(read_css(sheet)):
+            if any(_norm(p).endswith(".footer__grid>*") for p in _split(sel)):
+                d = decls(body)
+                if d.get("opacity", "1").strip() in ("0", "0.0") or "transform" in d \
+                        or "animation" in d:
+                    bad.append((sheet.name, sel))
+    assert bad == []
 
 
 def test_the_header_mark_reads_as_a_tile_in_dark_mode_and_is_unchanged_in_light():
@@ -1191,7 +1203,7 @@ def test_no_journey_rule_leaks_an_inherited_style_into_the_google_button(saas_cf
 #
 # Spec 9 lists the hooks the frozen motion files read: vt.js names the header, the stepper marker,
 # the Activate button and every [data-vt-kw]; motion.js reads the Connect Gmail link's direct
-# span, the activate form and data-burst-src; motion.css animates the gconf route, the badge, the
+# span and the activate form; motion.css animates the gconf route, the badge, the
 # success icon, the letter and the disclosure. Each test below renders a step in the state that
 # shows its hooks and pins them by tag, class, attribute and count. The section 8 tests then read
 # journey.css: it may recolour and retype those hooks, never move, resize, clip or ring them, and
@@ -1338,7 +1350,7 @@ def test_every_step_loads_the_journey_look_after_the_motion_head(saas_cfg, path)
     assert meta_attrs(markup, "color-scheme") == [{"name": "color-scheme", "content": "light dark"}]
     css = read_css(JOURNEY_CSS)
     assert meta_attrs(markup, "theme-color") == [
-        {"name": "theme-color", "content": tokens(css, s)["--j-surface"].upper(),
+        {"name": "theme-color", "content": tokens(css, s)["--j-ground"].upper(),
          "media": f"(prefers-color-scheme: {s})"} for s in ("light", "dark")]
 
 
@@ -1515,7 +1527,7 @@ def test_step_four_keeps_the_letter_and_the_activate_form_hooks(saas_cfg):
     page = _page(_ob(saas_cfg, "/onboarding/preview"))
     form = page.one("form", "activate")
     assert (form.attrs.get("action"), form.attrs.get("method")) == ("/onboarding/activate", "post")
-    assert form.attrs.get("data-burst-src", "").startswith("/static/vendor/canvas-confetti-1.9.4.js")
+    assert "data-burst-src" not in form.attrs, "confetti is gone (brief decision 5)"
     assert [(b.tag, b.words(), b.attrs.get("data-busy")) for b in form.find(cls="btn")] == [
         ("button", "Start watching for jobs", "Starting")]
     assert form.one(cls="btn").has("btn--primary")
@@ -1561,9 +1573,9 @@ def test_every_post_form_on_every_step_carries_its_csrf_input(saas_cfg, path, qu
         assert csrf[0].attrs.get("value"), form.attrs
 
 
-def test_the_celebrate_switch_is_still_on():
+def test_the_celebrate_switch_left_with_the_confetti():
     source = (TEMPLATES / "_ui.html").read_text(encoding="utf-8")
-    assert source.count("{% set CELEBRATE = true %}") == 1
+    assert "CELEBRATE" not in source
 
 
 @pytest.mark.parametrize("path", OB_STEPS)
@@ -1665,8 +1677,8 @@ def _state(selector: str) -> str:
 
 
 def test_no_journey_rule_changes_the_frozen_activate_button(saas_cfg):
-    """motion.css's af-fill morph starts from exactly this button: flat #0B6BC7, 12px corners,
-    opacity 1, also while app.js holds it disabled and busy (spec 5.2)."""
+    """motion.css's af-fill morph starts from exactly this button: flat #0B6BC7, pill corners,
+    opacity 1, also while app.js holds it disabled and busy (spec 5.2, premium pass v2)."""
     page = _page(_ob(saas_cfg, "/onboarding/preview"))
     button = page.one("form", "activate").one(cls="btn--primary")
     plain = button.chain()
@@ -1682,7 +1694,7 @@ def test_no_journey_rule_changes_the_frozen_activate_button(saas_cfg):
                 if (prop == "background-image" and v != "none") or \
                         (prop in ("background", "background-color") and v not in colours) or \
                         (prop == "opacity" and v != "1") or \
-                        (prop.endswith("radius") and v != "var(--r-md)") or \
+                        (prop.endswith("radius") and v != "var(--r-pill)") or \
                         prop in ("filter", "backdrop-filter", "mix-blend-mode"):
                     bad.append(f"{part} {{{prop}: {value}}}")
     assert bad == []
@@ -1760,7 +1772,7 @@ def test_the_sample_email_takes_no_onboarding_tint(saas_cfg):
 # --- Task 6: the dashboard (spec 6.3, 9) -------------------------------------------------------
 #
 # The dashboard in every state the route can choose. One status panel on top, chosen as before,
-# then three groups of rows that are direct children of .dash__grid (the reveal layer reads
+# then three groups of rows that are direct children of .dash__grid (the grid layout reads
 # .dash__grid > *), then a plain help note. The page tests read the rendered HTML, so they hold
 # whatever macro prints the markup. The CSS tests read section 9 of journey.css statically.
 # Carries its own imports and prefixes every helper with _dash so nothing clashes with the
@@ -1869,13 +1881,13 @@ def _dash_groups(markup: str) -> tuple[_DashNode, list[_DashNode]]:
 
 
 def test_the_dashboard_loads_the_journey_look_after_the_motion_head(saas_cfg, master_key):
-    """Spec 4.2 and M-1: app.css, the motion head, then Basecoat and journey.css, then reveal.js."""
+    """Spec 4.2 and M-1: app.css, the motion head, then Basecoat and journey.css, then app.js."""
     assert "dashboard.html" in JOURNEY_TEMPLATES
     markup = _dash(saas_cfg, master_key, "live")
     urls = re.findall(r'<(?:link|script)\b[^>]*?\s(?:href|src)="(/static/[^"?]+)', markup)
     order = ["/static/css/app.css", "/static/css/motion.css", "/static/js/vt.js",
              "/static/js/motion.js", "/static/vendor/basecoat-1.0.2-agad.css",
-             "/static/css/journey.css", "/static/js/reveal.js"]
+             "/static/css/journey.css", "/static/js/app.js"]
     assert [u for u in urls if u in order] == order
     assert '<meta name="color-scheme" content="light dark">' in markup
 
@@ -2103,9 +2115,9 @@ _STILL_PROPS = re.compile(r"(?:opacity|transform|translate|scale|rotate|visibili
 
 
 def test_no_journey_rule_moves_fades_or_clips_a_dashboard_group():
-    """reveal.js hides .dash__grid > * with opacity and transform in app.css's screens layer and
-    settles it with an animation. journey sits above that layer, so any of these on a group would
-    beat the reveal and leave a group stuck or unrevealed. overflow would clip focus rings."""
+    """The groups are the page's content: journey sits above every app.css layer, so a fade, a
+    move or an animation on a group would leave it stuck half shown. overflow would clip focus
+    rings."""
     bad = []
     for sel, body, _chain in iter_rules(read_css(JOURNEY_CSS)):
         d = decls(body)

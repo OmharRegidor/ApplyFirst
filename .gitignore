@@ -48,3 +48,6 @@ Thumbs.db
 
 # Noxa dev-team process artifacts (local plan/review scratch)
 .noxa/
+.playwright-mcp/
+graphify-out/
+strix_runs/

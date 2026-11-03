@@ -57,10 +57,36 @@ def test_home_invite_mode(saas_cfg):
     assert text.index("Already invited?") < text.index("Continue with Google")
     labels = {clean(e.text) for e in elements(markup)}
     assert {"Beta", "14-day free trial"} <= labels
-    assert "Is Agad free to try?" in text
-    assert "nothing is charged automatically" in text
+    assert "nothing is charged automatically" in text                # the trial tag is explained once
     if not ui.SHOW_PRICE:
         assert "₱" not in markup and "199" not in text
+
+
+def test_home_is_the_short_owner_approved_page(saas_cfg):
+    """Trim brief (2026-11-03): hero, example email, 3 one-line steps, one Gmail line, closing."""
+    markup = client_for(saas_cfg, user_agent=CHROME).get("/").text
+    text = page_text(markup)
+    h2s = [clean(e.text) for e in elements(markup) if e.tag == "h2"]
+    assert h2s == ["How it works", "Send-only access. We never read your emails.",
+                   "Stop refreshing onlinejobs.ph."]
+    assert "We email you a ready-to-paste application minutes after a job you want is posted." in text
+    steps = re.search(r'<ol class="bento">(.*?)</ol>', markup, re.S).group(1)       # premium pass v2
+    assert [clean(t) for t in re.findall(r"<h3>(.*?)</h3>", steps)] == [
+        "Pick the jobs you want.", "We watch onlinejobs.ph for new posts.",
+        "You apply with the email in your Gmail."]
+    assert not re.search(r"<p[\s>]", steps)                         # one line per step, no paragraphs
+    # each card's small drawing is decoration only, hidden from screen readers
+    assert len(re.findall(r'<span class="mini mini--[a-z]+" aria-hidden="true">', steps)) == 3
+    for gone in ("Everything you need to apply", "15 applications", "Built in the Philippines",
+                 "Questions you might have", "Example timing", "We don't apply for you"):
+        assert gone not in text
+    assert "<details" not in markup                                  # no FAQ
+    # Google OAuth verification: purpose, scope, Privacy Policy and Limited Use, with no click.
+    assert "gmail.send" in text and 'href="/privacy"' in markup
+    assert 'href="https://developers.google.com/terms/api-services-user-data-policy"' in markup
+    assert "Limited Use" in text
+    main = markup.split("<main", 1)[1].split("</main>", 1)[0]
+    assert len(page_text(main).split()) <= 260                       # was about 1,400 words
 
 
 # --- T47 ----------------------------------------------------------------------------------
@@ -226,8 +252,9 @@ def test_browser_maxlength_equals_the_server_caps(saas_cfg):
 
 def test_ai_letter_copy_matches_the_shipped_prompt_fix(saas_cfg):
     assert _ui().AI_LETTER_COPY is True          # the prompt fix and T1 to T13 ship together
-    assert "A message written from your own words for this job" in page_text(
-        client_for(saas_cfg).get("/").text)
+    user = seed_user(saas_cfg, activated=True, keywords=("va",))
+    assert "the AI rewrites it to fit each post" in page_text(
+        client_for(saas_cfg, user).get("/onboarding/preview").text)
 
 
 def test_preview_never_calls_the_sample_ai_written(saas_cfg):

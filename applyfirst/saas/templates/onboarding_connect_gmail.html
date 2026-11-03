@@ -4,7 +4,7 @@
 {% block title %}Connect Gmail · Agad{% endblock %}
 {% block color_scheme %}light dark{% endblock %}
 {% block theme_color_meta %}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111B2B" media="(prefers-color-scheme: dark)">{% endblock %}
+  <meta name="theme-color" content="#05080D" media="(prefers-color-scheme: dark)">{% endblock %}
 {% block body_class %}is-onboarding{% endblock %}
 {% block html_attrs %} data-step="1"{% endblock %}
 {% block motion_head %}{{ ui.motion_head() }}{% endblock %}
@@ -43,7 +43,7 @@
         <p class="lead">This is how your applications reach you. We send them from your Gmail to your Gmail, so they land in your inbox like any email.</p>
       </div>
       {{ ui.from_to(user.email, initial, "Same address on both ends. Only you get these emails.") }}
-      {{ ui.ledger("short") }}
+      {{ ui.ledger() }}
       {% call ui.disclose("What will Google ask me?") %}
         <ol class="numbered">
           <li>Google asks you to choose an account. Choose <strong class="addr-inline">{{ ui.email_text(user.email) }}</strong>, the same one you signed in with.</li>

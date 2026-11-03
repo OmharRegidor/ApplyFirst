@@ -1,8 +1,8 @@
 """Owner rule, enforced forever: no purple, violet or indigo anywhere a colour is written.
 
 Scans every stylesheet under static/ (the trimmed Basecoat file in static/vendor included), every
-SaaS template, every static JavaScript file (the vendored canvas-confetti included, now that its
-default colours are the brand blues) and the delivered email module for every #rgb / #rgba /
+SaaS template, every static JavaScript file
+and the delivered email module for every #rgb / #rgba /
 #rrggbb / #rrggbbaa, rgb(), rgba() and oklch() value, and fails on a hue from 230 to 345 with
 saturation of 8% or more (spec 14.4, M-7). An oklch() colour is converted to sRGB and judged by
 that same test, never by its own hue, because the brand blues sit at OKLCH hue 236 to 255.
@@ -26,7 +26,7 @@ from applyfirst.saas import static_assets
 SAAS = Path(static_assets.__file__).parent
 CSS_FILES = sorted((SAAS / "static").rglob("*.css"))          # own CSS and the vendored Basecoat
 TEMPLATE_FILES = sorted((SAAS / "templates").glob("*.html"))
-JS_FILES = sorted((SAAS / "static").rglob("*.js"))          # own JS and the vendored burst (M-7)
+JS_FILES = sorted((SAAS / "static").rglob("*.js"))          # every static JavaScript file (M-7)
 SCANNED = CSS_FILES + TEMPLATE_FILES + JS_FILES + [Path(compose.__file__)]
 
 # "&#8594;" is an HTML entity, not a colour, hence the (?<![&\w]) guard.
@@ -208,8 +208,8 @@ def test_there_is_something_to_scan():
     assert CSS_FILES, "static/css/app.css must exist"
     assert [p.name for p in CSS_FILES if p.parent.name == "vendor"], "vendored CSS is scanned"
     assert len(TEMPLATE_FILES) >= 10
-    assert len(JS_FILES) >= 3, "static/js/*.js and the vendored burst library must be scanned"
-    assert [p.name for p in JS_FILES if p.parent.name == "vendor"], "the vendor file is scanned"
+    assert len(JS_FILES) >= 3, "static/js/*.js must be scanned"
+    assert set(JS_FILES) == set((SAAS / "static").rglob("*.js")), "every static JS file is scanned"
 
 
 def test_the_guard_catches_purple_and_passes_the_brand_colours():

@@ -65,12 +65,14 @@ def test_live_dashboard_quotes_the_real_interval(saas_cfg, master_key, interval,
     assert f"about every {minutes} minutes" in text
 
 
-def test_home_faq_quotes_the_real_daily_cap(saas_cfg):
-    """T32: needs Jazelei's home FAQ 5 bound to apps_per_day."""
+def test_keywords_page_quotes_the_real_daily_cap(saas_cfg):
+    """T32: the daily cap shown to users is bound to apps_per_day (the short homepage names none)."""
     cfg = dataclasses.replace(saas_cfg, daily_tailor_cap=7)
-    text = page_text(client_for(cfg).get("/").text)
+    user = seed_user(cfg, activated=True, keywords=("va",))
+    text = page_text(client_for(cfg, user).get("/onboarding/keywords").text)
     assert "up to 7 applications a day" in text
     assert "up to 10 applications a day" not in text
+    assert "applications a day" not in page_text(client_for(cfg).get("/").text)
 
 
 # --- T33 ----------------------------------------------------------------------------------
