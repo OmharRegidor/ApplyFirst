@@ -77,7 +77,7 @@ def _blocks(css: str) -> Iterator[tuple[str, str]]:
 def iter_rules(css: str, _chain: tuple[str, ...] = ()) -> Iterator[tuple[str, str, tuple[str, ...]]]:
     """(selector_list, declarations_body, enclosing_at_rules) for every rule, outermost at-rule
     first. Pass comment-free text (``read_css``). Preludes are whitespace-collapsed, so a chain
-    reads like ``("@layer journey", "@media (prefers-color-scheme:dark)")``. A rule that nests
+    reads like ``("@layer journey", "@media (min-width:960px)")``. A rule that nests
     rules (Basecoat's ``&:hover``) is yielded once, nested blocks inside its body."""
     for prelude, body in _blocks(css):
         prelude = _squash(prelude)
@@ -149,25 +149,14 @@ def gzip_size(path: Path) -> int:
     return len(gzip.compress(path.read_bytes().replace(b"\r\n", b"\n"), 9, mtime=0))
 
 
-_DARK = re.compile(r"^@media \(prefers-color-scheme:\s*dark\)$")
-
-
-def tokens(css: str, scheme: str) -> dict[str, str]:
-    """The ``--j-*`` values journey.css gives ``:root`` in ``"light"`` or ``"dark"``. Light is every
-    ``:root`` rule directly in ``@layer journey``; dark is light overlaid with the ``:root`` rules
-    inside ``@media (prefers-color-scheme: dark)`` in that layer. Pass ``read_css`` text."""
-    if scheme not in ("light", "dark"):
-        raise ValueError(f"scheme must be 'light' or 'dark', not {scheme!r}")
-    light: dict[str, str] = {}
-    dark: dict[str, str] = {}
+def tokens(css: str) -> dict[str, str]:
+    """The ``--j-*`` values journey.css gives ``:root``: every ``:root`` rule directly in
+    ``@layer journey``. The site is light only, so there is one set. Pass ``read_css`` text."""
+    found: dict[str, str] = {}
     for selectors, body, chain in iter_rules(css):
-        if not chain or chain[0] != "@layer journey":
+        if chain != ("@layer journey",):
             continue
         if ":root" not in [s.strip() for s in _split_top(selectors, ",")]:
             continue
-        found = {k: v for k, v in decls(body).items() if k.startswith("--j-")}
-        if len(chain) == 1:
-            light.update(found)
-        elif len(chain) == 2 and _DARK.match(chain[1]):
-            dark.update(found)
-    return dict(light) if scheme == "light" else {**light, **dark}
+        found.update({k: v for k, v in decls(body).items() if k.startswith("--j-")})
+    return found

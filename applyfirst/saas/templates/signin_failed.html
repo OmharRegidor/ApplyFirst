@@ -5,9 +5,6 @@
     empty context and the page reads no query value and no session, so it is the same bytes
     whatever went wrong (no oracle). The reason is in the server log only. -#}
 {% block title %}Sign-in didn't finish · Agad{% endblock %}
-{% block color_scheme %}light dark{% endblock %}
-{% block theme_color_meta %}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#05080D" media="(prefers-color-scheme: dark)">{% endblock %}
 {% block head_extra %}
   <link rel="preload" href="/static/fonts/google-sans-button-500.woff2" as="font" type="font/woff2" crossorigin>
 {% endblock %}

@@ -1,14 +1,14 @@
 """Guards for the premium look (premium pass v2, .noxa/trim-agad-homepage/premium-spec.md).
 
 The first premium redesign removed the busy motion (the hero scene, the aura, the scroll story, the
-scroll reveal and the confetti) and put every page on the journey look so each one follows the
-phone's light or dark setting. Premium pass v2 then took out the navy slabs and their grid and
+scroll reveal and the confetti) and put every page on the journey look. The owner then locked the
+site to light mode: every page stays white whatever the phone or computer is set to. Premium pass v2 then took out the navy slabs and their grid and
 light-sweep signature: one calm ground, hairline cards, pill buttons, and the smooth part in CSS
 only (the homepage window rises in once, and section content rises 24px and fades in as it
 scrolls into view). These tests keep it that way: the removed files and the old signature stay
 gone, the homepage motion stays CSS-only, transform and opacity only, opt-in and absent from
 Connect Gmail and the app pages, the one blur is the static header glass, no text drops under
-13px, no script builds HTML, and every colour role has a dark value.
+13px, no script builds HTML, and no stylesheet has a dark mode.
 """
 
 from __future__ import annotations
@@ -32,11 +32,6 @@ REMOVED = ["css/hero.css", "css/story.css", "js/scene.js", "js/reveal.js",
            "vendor/canvas-confetti-1.9.4.js", "licenses/canvas-confetti-ISC.txt"]
 NO_PREF = re.compile(r"prefers-reduced-motion:\s*no-preference")
 TIME = re.compile(r"(?<![\w.-])(\d*\.?\d+)(ms|s)(?![\w-])")
-# The fixed brand palette (scheme-free on purpose: navy bands, the frozen button blue, status
-# scales). Every other colour token app.css defines names a role and must follow dark mode.
-PALETTE = re.compile(r"--(?:navy|blue|sky|green|amber|red)-\d+$|--(?:grad|glow|shadow)-")
-COLOUR = re.compile(r"^(?:#[0-9A-Fa-f]{3,8}|rgba?\(.*\)|var\(--(?:navy|blue|sky|green|amber|red)-\d+\))$"
-                    r"|^0 \d")
 
 
 def _keyframes(css: str) -> dict[str, set[str]]:
@@ -80,9 +75,15 @@ def test_every_page_template_wears_the_look():
 
 
 @pytest.mark.parametrize("path", ["/", "/login", "/privacy", "/terms"])
-def test_every_public_page_follows_the_phone_light_or_dark(saas_cfg, path):
+def test_every_public_page_is_light_only(saas_cfg, path):
+    """Light mode on every page, even on a phone set to dark: native controls and scrollbars stay
+    light, and the browser bar takes the white page ground, one colour with no media query."""
     html = client_for(saas_cfg).get(path).text
-    assert html.count('<meta name="color-scheme" content="light dark">') == 1, path
+    assert html.count('name="color-scheme"') == 1, path
+    assert '<meta name="color-scheme" content="light">' in html, path
+    assert html.count('name="theme-color"') == 1, path
+    assert '<meta name="theme-color" content="#FFFFFF">' in html, path
+    assert "prefers-color-scheme" not in html, path
 
 
 # 4 -----------------------------------------------------------------------------------------------
@@ -262,27 +263,15 @@ def test_no_token_is_silently_redefined_by_the_onboarding_motion_layer():
 
 # 13 ----------------------------------------------------------------------------------------------
 
-def _app_tokens(dark: bool) -> dict[str, str]:
-    out = {}
-    for sel, body, chain in iter_rules(read_css(APP_CSS)):
-        if sel.strip() != ":root" or not chain or chain[0] != "@layer tokens":
-            continue
-        is_dark = any("prefers-color-scheme" in c and "dark" in c for c in chain[1:])
-        if is_dark == dark:
-            out.update({k: v for k, v in decls(body).items() if k.startswith("--")})
-    return out
+@pytest.mark.parametrize("path", OWN_CSS, ids=lambda p: p.name)
+def test_no_stylesheet_has_a_dark_mode(path):
+    """The site is light only, so a dark block would be dead code that could still fire."""
+    assert not re.search(r"prefers-color-scheme", read_css(path)), path.name
 
 
-def _journey_points() -> set[str]:
-    """The app.css surface and text tokens journey.css re-points at its own --j-* tokens, which
-    have their dark values there (section 2)."""
-    return {k for sel, body, _c in iter_rules(read_css(JOURNEY_CSS)) if ":root" in sel
-            for k, v in decls(body).items() if v.startswith("var(--j-")}
-
-
-def test_every_colour_role_in_app_css_has_a_dark_value():
-    light, dark = _app_tokens(False), _app_tokens(True)
-    roles = {k for k, v in light.items() if COLOUR.match(v) and not PALETTE.search(k)}
-    assert {"--ink", "--tint", "--accent", "--well", "--ink-faint"} <= roles, "sanity"
-    assert sorted(roles - set(dark) - _journey_points()) == []
-    assert set(dark) <= roles, "the dark block only redefines roles, never the brand palette"
+@pytest.mark.parametrize("path", [APP_CSS, JOURNEY_CSS], ids=lambda p: p.name)
+def test_root_asks_the_browser_for_light_controls(path):
+    """color-scheme on :root keeps form fields, scrollbars and pickers light on a dark phone."""
+    found = [decls(body).get("color-scheme") for sel, body, _c in iter_rules(read_css(path))
+             if sel.strip() == ":root" and "color-scheme" in decls(body)]
+    assert found == ["light"], (path.name, found)

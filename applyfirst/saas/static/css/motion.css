@@ -102,7 +102,7 @@
     @keyframes af-pill-in { from { opacity: 0; transform: scale(.9); } }
     @keyframes af-pill-out { to { opacity: 0; transform: scale(.9); } }
     @keyframes af-sonar { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.7); } }
-    @keyframes af-fill { from { background-color: #0B6BC7; border-radius: 22px; } to { background-color: #0B2545; border-radius: 20px; } }
+    @keyframes af-fill { from { background-color: #0B6BC7; border-radius: 8px; } to { background-color: #0B2545; border-radius: 20px; } }
     @keyframes af-deliver { from { opacity: 0; transform: translateX(-68px) scale(.8); } 20% { opacity: 1; } }
     @keyframes af-stamp { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.08); } }
     @keyframes af-unread { from { background-color: #DCEFFB; } }

@@ -5,8 +5,8 @@ journey.css lives in its own layer, above Basecoat and every app.css layer and b
 motion layer. So any rule in it beats Basecoat and app.css whatever the specificity, and none can
 outrank motion.css. That power is also the risk: one careless rule would repaint the Activate
 button in the middle of its frozen morph, clip a keyword chip, bring the gradient back, or drop a
-colour under AA in dark mode, and no page test would notice. So these tests read the frozen
-values straight out of the file, compute the contrast from the real tokens in both schemes, pin
+colour under AA, and no page test would notice. So these tests read the frozen values
+straight out of the file, compute the contrast from the real tokens (the site is light only), pin
 every Basecoat leak spec 5.2 names, and allow the two new stylesheets only on the templates
 listed in ``_journey_css.JOURNEY_TEMPLATES``.
 
@@ -42,9 +42,8 @@ WIDENED = ("/", "/privacy", "/terms")             # joined the look in the premi
 J_TOKENS = {"--j-ground", "--j-surface", "--j-tile", "--j-raised", "--j-text", "--j-muted", "--j-edge", "--j-link",
             "--j-primary", "--j-primary-hover", "--j-hairline", "--j-attn-fg", "--j-attn-bg",
             "--j-ok-fg", "--j-ok-bg", "--j-danger-fg", "--j-shadow"}
-SCHEME_FREE = {"--j-primary", "--j-primary-hover"}      # the frozen blue and its hover, both modes
-JOURNEY_STACK = ('-apple-system, BlinkMacSystemFont, "Inter Agad", "Inter Agad Fallback", '
-                 'system-ui, "Segoe UI", Roboto, sans-serif')
+JOURNEY_STACK = ('"Geist Agad", "Geist Agad Fallback", system-ui, -apple-system, "Segoe UI", '
+                 'Roboto, sans-serif')
 
 JOURNEY = read_css(JOURNEY_CSS)
 RULES = [(sel, body, chain) for sel, body, chain in iter_rules(JOURNEY)
@@ -183,9 +182,9 @@ def _styles_the_primary(part: str) -> bool:
 
 
 def test_no_journey_rule_gives_the_primary_an_image_a_fade_or_other_corners():
-    """motion.css's af-fill morph starts from a flat #0B6BC7 pill (premium pass v2: 22px, half the
-    44px Activate button) at opacity 1. background-image may only be none, which is how journey
-    removes app.css's gradient, and any corner it sets is the pill."""
+    """motion.css's af-fill morph starts from a flat #0B6BC7 button with 8px corners (Creator
+    Finder's buttons) at opacity 1. background-image may only be none, which is how journey removes
+    app.css's gradient, and any corner it sets is the button token, var(--r-btn)."""
     bad = []
     for sel, body, _chain in RULES:
         if not any(_styles_the_primary(p) for p in _parts(sel)):
@@ -198,7 +197,7 @@ def test_no_journey_rule_gives_the_primary_an_image_a_fade_or_other_corners():
             bad.append((sel, "background", shorthand))
         if "opacity" in d and float(d["opacity"].replace("!important", "")) < 1:
             bad.append((sel, "opacity", d["opacity"]))
-        if "border-radius" in d and d["border-radius"] != "var(--r-pill)":
+        if "border-radius" in d and d["border-radius"] != "var(--r-btn)":
             bad.append((sel, "border-radius", d["border-radius"]))
     assert bad == []
 
@@ -212,13 +211,12 @@ def test_the_journey_primary_is_flat_blue_and_disabled_or_busy_wins_over_hover()
     assert hover and len(held) == 1, "one rule holds the disabled and the busy primary"
     d = decls(RULES[held[0]][1])
     assert (d.get("background-color"), d.get("opacity"), d.get("border-radius")) == (
-        "var(--j-primary)", "1", "var(--r-pill)")
+        "var(--j-primary)", "1", "var(--r-btn)")
     assert held[0] > max(hover), "the held rule must come after every hover rule to win"
 
 
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_the_primary_is_the_frozen_blue_in_both_schemes(scheme):
-    t = tokens(JOURNEY, scheme)
+def test_the_primary_is_the_frozen_blue():
+    t = tokens(JOURNEY)
     assert t["--j-primary"].upper() == "#0B6BC7"
     assert t["--j-primary-hover"].upper() == "#1474D0"      # a slight brighten, white text 4.73:1
 
@@ -267,11 +265,10 @@ def test_journey_css_only_reads_the_existing_easing_and_defines_none():
 
 # --- tokens and contrast (spec 5.3) ----------------------------------------------------------
 
-def test_both_schemes_define_every_journey_token():
-    light, dark = tokens(JOURNEY, "light"), tokens(JOURNEY, "dark")
-    assert set(light) == J_TOKENS
-    unchanged = sorted(k for k in J_TOKENS - SCHEME_FREE if dark[k] == light[k])
-    assert unchanged == [], f"dark mode must redefine {unchanged}"
+def test_journey_defines_every_token_once_and_light_only():
+    assert set(tokens(JOURNEY)) == J_TOKENS
+    assert _declared(":root", "color-scheme") == "light"
+    assert not re.search(r"prefers-color-scheme", JOURNEY), "the site is light only"
 
 
 # (scheme, foreground, background, the ratio spec 5.3 records). A token name or a literal hex.
@@ -286,16 +283,6 @@ CONTRAST = [
     ("light", "--j-text", "--j-tile", 14.34), ("light", "--j-muted", "--j-tile", 8.24),
     ("light", "--j-link", "--j-tile", 4.96), ("light", "--j-edge", "--j-tile", 3.5),
     ("light", "#FFFFFF", "--j-primary-hover", 4.73),
-    ("dark", "--j-text", "--j-ground", 16.59), ("dark", "--j-text", "--j-surface", 15.00),
-    ("dark", "--j-muted", "--j-ground", 9.10), ("dark", "--j-muted", "--j-surface", 8.60),
-    ("dark", "--j-edge", "--j-ground", 4.49), ("dark", "--j-edge", "--j-surface", 4.06),
-    ("dark", "--j-link", "--j-ground", 8.83), ("dark", "--j-link", "--j-surface", 7.99),
-    ("dark", "#FFFFFF", "--j-primary", 5.33), ("dark", "--j-primary", "--j-ground", 3.64),
-    ("dark", "--j-primary", "--j-surface", 3.29), ("dark", "--j-attn-fg", "--j-attn-bg", 9.95),
-    ("dark", "--j-ok-fg", "--j-ok-bg", 8.54), ("dark", "--j-danger-fg", "--j-surface", 7.68),
-    ("dark", "--j-link", "--j-attn-bg", 4.5),
-    ("dark", "--j-text", "--j-raised", 16.18), ("dark", "--j-muted", "--j-raised", 8.03),
-    ("dark", "--j-link", "--j-raised", 8.06), ("dark", "--j-edge", "--j-raised", 4.1),
 ]
 _EDGES = {"--j-edge", "--j-primary"}                # control edges and large shapes: 3 to 1
 
@@ -303,7 +290,7 @@ _EDGES = {"--j-edge", "--j-primary"}                # control edges and large sh
 @pytest.mark.parametrize("scheme,fg,bg,want", CONTRAST,
                          ids=[f"{s}-{f}-on-{b}" for s, f, b, _ in CONTRAST])
 def test_contrast_computed_from_the_real_tokens(scheme, fg, bg, want):
-    t = tokens(JOURNEY, scheme)
+    t = tokens(JOURNEY)
     got = contrast(t.get(fg, fg), t.get(bg, bg))
     floor = 3.0 if fg in _EDGES and bg != "--j-primary" else 4.5
     assert got >= floor, f"{fg} on {bg} in {scheme} is {got:.2f}, under {floor}"
@@ -311,37 +298,25 @@ def test_contrast_computed_from_the_real_tokens(scheme, fg, bg, want):
 
 
 def test_app_css_tokens_follow_the_journey_tokens():
-    """Repointed once in section 2, so every app.css rule that reads them follows dark mode."""
+    """Repointed once in section 2, so every app.css rule that reads them takes our palette."""
     want = {"--ground": "var(--j-ground)", "--surface": "var(--j-surface)",
             "--sunk": "var(--j-tile)", "--raised": "var(--j-raised)", "--line": "var(--j-hairline)",
             "--line-strong": "var(--j-edge)", "--text-strong": "var(--j-text)",
             "--text": "var(--j-muted)", "--text-muted": "var(--j-muted)"}
-    rules = [decls(b) for s, b, c in RULES
-             if _plain(c) and {":root", ".mailcard", ".gsi-btn"} <= set(_parts(s))]
+    rules = [decls(b) for s, b, c in RULES if _plain(c) and ":root" in _parts(s)]
     got = {k: v for d in rules for k, v in d.items() if k in want}
     assert got == want
 
 
-def test_the_sample_email_and_the_google_button_stay_light_in_dark_mode():
-    """Spec 3 and 5.3. var() resolves where it is declared, so the island must redefine the
-    --j-* values itself and be listed on both mapping rules, or it would inherit dark ones."""
-    light = tokens(JOURNEY, "light")
-    island = {}
-    for sel, body, chain in RULES:
-        if (len(chain) == 2 and re.search(r"prefers-color-scheme:\s*dark", chain[1])
-                and set(_parts(sel)) == {".mailcard", ".gsi-btn"}):
-            island.update({k: v for k, v in decls(body).items() if k.startswith("--j-")})
-    assert island == {k: v for k, v in light.items() if k not in SCHEME_FREE}
-    mapped = [set(decls(b)) for s, b, c in RULES
-              if _plain(c) and {":root", ".mailcard", ".gsi-btn"} <= set(_parts(s))]
-    assert any("--text" in d for d in mapped) and any("--color-card" in d for d in mapped)
-    assert _declared(".mailcard", "color-scheme") == "light"
-    assert _declared(".gsi-btn", "color-scheme") == "light"
+def test_the_sample_email_reads_in_navy_ink():
+    """Spec 3 and 5.3. The page is light only, so the sample email needs no light island: it only
+    takes the heading ink, and nothing sets a colour scheme below :root."""
     assert _declared(".mailcard", "color") == "var(--j-text)"
+    assert [s for s, b, _c in RULES if "color-scheme" in decls(b)] == [":root"]
 
 
 def test_the_google_button_is_never_restyled():
-    """Spec 3: 40px, #747775 edge, Google Sans Button. journey may only set its scheme."""
+    """Spec 3: 40px, #747775 edge, Google Sans Button. journey never restyles it."""
     bad = [(sel, prop) for sel, body, _c in RULES
            if any(".gsi-btn" in _positive(_subject(p)) for p in _parts(sel))
            for prop in decls(body) if not prop.startswith("--") and prop != "color-scheme"]
@@ -375,9 +350,9 @@ def test_journey_supplies_every_variable_the_trimmed_basecoat_reads():
 
 # --- base (spec 4.5, 5.1) ------------------------------------------------------------------
 
-def test_the_journey_body_uses_the_inter_stack_at_nominal_size():
-    """Apple devices match -apple-system first and never fetch Inter. font-size-adjust is none,
-    so the font sits at its nominal size and the fallback's size-adjust keeps working."""
+def test_the_journey_body_uses_the_geist_stack_at_nominal_size():
+    """Geist on every device, like Creator Finder. font-size-adjust is none, so the font sits at
+    its nominal size and the fallback's size-adjust keeps working."""
     bodies = [decls(b) for s, b, _c in RULES if s == "body"]
     assert len(bodies) == 1, "journey.css styles body exactly once"
     stack = re.sub(r"\s*,\s*", ", ", bodies[0].get("font-family", ""))
@@ -397,9 +372,8 @@ def test_type_follows_spec_5_1_through_app_css_own_tokens():
           for k, v in decls(b).items()}
     assert {k: pc.get(k) for k in ("--fs-body", "--fs-small", "--fs-h1")} == {
         "--fs-body": "1.0625rem", "--fs-small": ".9375rem", "--fs-h1": "1.875rem"}
-    # Premium pass v2: 17px body on every device, Inter at 400 (not thin), headings 650 (SF draws
-    # 650, Inter settles at its 600 ceiling), h3 600.
-    assert _declared("h1", "font-weight") == "650" == _declared("h2", "font-weight")
+    # 17px body on every device, Geist at 400, headings 600 like Creator Finder, h3 600.
+    assert _declared("h1", "font-weight") == "600" == _declared("h2", "font-weight")
     assert _declared("h3", "font-weight") == "600"
     assert _declared("body", "font-weight") == "400"
 
@@ -681,21 +655,16 @@ def test_only_spec_templates_can_join_the_journey():
 
 @pytest.mark.parametrize("name", PAGE_TEMPLATES)
 def test_the_journey_look_loads_on_exactly_the_listed_templates(name):
-    """Listed: page_css links Basecoat then journey.css (both hashed), the page asks for light
-    and dark, and the two theme colours are the page ground of each scheme. Not listed:
-    the template names neither file and keeps base.html's light defaults."""
+    """Listed: page_css links Basecoat then journey.css (both hashed). Listed or not, no page
+    sets its own colour scheme or browser bar colour: base.html's light ones hold everywhere."""
     src = (TEMPLATES / name).read_text(encoding="utf-8")
+    assert "color-scheme" not in src and "theme-color" not in src, name
+    assert "color_scheme" not in src and "theme_color" not in src, name
     if name not in JOURNEY_TEMPLATES:
         assert "basecoat" not in src and "journey.css" not in src, name
-        assert _block(src, "color_scheme") is None and _block(src, "theme_color_meta") is None
         return
     links = re.findall(r"<link\b[^>]*>", _block(src, "page_css") or "")
     assert links == [f'<link rel="stylesheet" href="{u}">' for u in JOURNEY_LINKS]
-    assert (_block(src, "color_scheme") or "").strip() == "light dark"
-    metas = dict((s, c.upper()) for c, s in re.findall(
-        r'<meta name="theme-color" content="(#[0-9A-Fa-f]{6})" '
-        r'media="\(prefers-color-scheme: (light|dark)\)">', _block(src, "theme_color_meta") or ""))
-    assert metas == {s: tokens(JOURNEY, s)["--j-ground"].upper() for s in ("light", "dark")}
 
 
 @pytest.mark.parametrize("path", WIDENED)
@@ -706,36 +675,36 @@ def test_the_homepage_and_legal_pages_load_basecoat_and_journey_css(saas_cfg, pa
 
 
 @pytest.mark.parametrize("path", WIDENED)
-def test_the_homepage_and_legal_pages_follow_the_phone_light_or_dark(saas_cfg, path):
+def test_the_homepage_and_legal_pages_are_light_only(saas_cfg, path):
     html = client_for(saas_cfg).get(path).text
     assert html.count('name="color-scheme"') == 1
-    assert '<meta name="color-scheme" content="light dark">' in html
-    found = dict((s, c.upper()) for c, s in re.findall(
-        r'<meta name="theme-color" content="(#[0-9A-Fa-f]{6})" '
-        r'media="\(prefers-color-scheme: (light|dark)\)">', html))
-    assert html.count('name="theme-color"') == 2
-    assert found == {s: tokens(JOURNEY, s)["--j-ground"].upper() for s in ("light", "dark")}
+    assert '<meta name="color-scheme" content="light">' in html
+    assert html.count('name="theme-color"') == 1
+    assert f'<meta name="theme-color" content="{tokens(JOURNEY)["--j-ground"].upper()}">' in html
 
 
-def test_base_offers_the_blocks_the_journey_pages_fill():
+def test_base_locks_every_page_to_light():
+    """No block to override: every page is light, and the browser bar is the white page ground."""
     src = BASE_HTML.read_text(encoding="utf-8")
-    assert '<meta name="color-scheme" content="{% block color_scheme %}light{% endblock %}">' in src
-    assert ('{% block theme_color_meta %}<meta name="theme-color" content="'
-            '{% block theme_color %}#F3F6FA{% endblock %}">{% endblock %}') in src
+    assert src.count('name="color-scheme"') == 1
+    assert '<meta name="color-scheme" content="light">' in src
+    assert src.count('name="theme-color"') == 1
+    assert f'<meta name="theme-color" content="{tokens(JOURNEY)["--j-ground"].upper()}">' in src
+    assert "color_scheme" not in src and "theme_color" not in src
     assert src.index("{% block motion_head %}") < src.index("{% block page_css %}") < \
         src.index("js/app.js"), "page_css stays after the motion head (M-1)"
 
 
 NEW_FILES = ("tools/basecoat/basecoat-1.0.2.cdn.min.css", "tools/basecoat/trim.py",
              "applyfirst/saas/static/vendor/basecoat-1.0.2-agad.css",
-             "applyfirst/saas/static/css/journey.css", "tools/fonts/build_inter.py",
+             "applyfirst/saas/static/css/journey.css", "tools/fonts/build_geist.py",
              "applyfirst/saas/static/licenses/basecoat-MIT.txt",
              "applyfirst/saas/static/licenses/tailwindcss-MIT.txt",
-             "applyfirst/saas/static/licenses/OFL-inter.txt",
+             "applyfirst/saas/static/licenses/OFL-geist.txt",
              "applyfirst/saas/templates/signin_failed.html", "tests/_journey_css.py",
              "tests/test_saas_journey.py", "tests/test_saas_basecoat.py",
              "tests/test_saas_signin_failed.py")
-FONT_FILES = tuple(str(p.relative_to(ROOT)) for p in (STATIC / "fonts").glob("inter-*.woff2"))
+FONT_FILES = tuple(str(p.relative_to(ROOT)) for p in (STATIC / "fonts").glob("geist-*.woff2"))
 
 
 @pytest.mark.parametrize("rel", NEW_FILES + FONT_FILES)
@@ -761,8 +730,6 @@ def test_the_css_reader_sees_through_layers_media_and_strings():
 def test_the_contrast_reader_is_wcag():
     assert round(contrast("#FFFFFF", "#000000"), 2) == 21.0
     assert round(contrast("#FFF", "#0B6BC7"), 2) == 5.33
-    with pytest.raises(ValueError):
-        tokens(JOURNEY, "sepia")
 
 
 # --- Task 4: the login page (spec 6.1, 4.2) ---------------------------------------------------
@@ -785,10 +752,8 @@ from _saas_client import clean, client_for, count_class, elements, has_class, pa
 from test_saas_pages import CHROME, UAS
 
 LOGIN_SHEETS = ["css/app.css", "vendor/basecoat-1.0.2-agad.css", "css/journey.css"]
-JOURNEY_THEME = [
-    {"name": "theme-color", "content": tokens(read_css(JOURNEY_CSS), scheme)["--j-ground"],
-     "media": f"(prefers-color-scheme: {scheme})"} for scheme in ("light", "dark")
-]
+LIGHT_SCHEME = [{"name": "color-scheme", "content": "light"}]
+JOURNEY_THEME = [{"name": "theme-color", "content": tokens(read_css(JOURNEY_CSS))["--j-ground"]}]
 
 
 def _login_page(cfg, user_agent: str = CHROME) -> str:
@@ -854,18 +819,16 @@ def test_login_render_blocking_css_fits_the_budget(saas_cfg):
     assert total <= 30_000, f"render-blocking CSS on /login is {total} B gzip ({sheets})"
 
 
-def test_login_follows_the_phone_light_or_dark(saas_cfg):
+def test_login_is_light_only(saas_cfg):
     markup = _login_page(saas_cfg)
-    assert meta_attrs(markup, "color-scheme") == [
-        {"name": "color-scheme", "content": "light dark"}]
+    assert meta_attrs(markup, "color-scheme") == LIGHT_SCHEME
     assert meta_attrs(markup, "theme-color") == JOURNEY_THEME
 
 
 @pytest.mark.parametrize("path", ["/", "/privacy", "/terms"])
-def test_the_homepage_and_legal_pages_carry_the_journey_theme_colours(saas_cfg, path):
+def test_the_homepage_and_legal_pages_carry_the_light_theme_colour(saas_cfg, path):
     markup = client_for(saas_cfg).get(path).text
-    assert meta_attrs(markup, "color-scheme") == [
-        {"name": "color-scheme", "content": "light dark"}]
+    assert meta_attrs(markup, "color-scheme") == LIGHT_SCHEME
     assert meta_attrs(markup, "theme-color") == JOURNEY_THEME
 
 
@@ -879,9 +842,6 @@ def test_login_shows_the_brand_mark_once_in_the_header(saas_cfg):
 
 
 # --- section 6 of journey.css, the chrome every journey page shares ------------------------------
-
-_DARK_ONLY = re.compile(r"@media \(prefers-color-scheme:\s*dark\)")
-
 
 def test_the_short_footer_is_never_hidden_or_moved():
     """The scroll reveal is gone (brief decision 11), so the Privacy, Terms and contact links are
@@ -897,30 +857,10 @@ def test_the_short_footer_is_never_hidden_or_moved():
     assert bad == []
 
 
-def test_the_header_mark_reads_as_a_tile_in_dark_mode_and_is_unchanged_in_light():
-    """The mark is a navy tile drawn by the SVG itself, about 1.1 to 1 on the dark header, so in
-    dark mode the tile vanished and the chevron and dot floated loose (plan departure 16). Dark
-    mode alone rings the tile with the control-edge token, at least 3 to 1 against both the header
-    and the tile, on the tile's own corners. Nothing outside the dark block touches the mark."""
-    svg = str(app_module._TEMPLATES.env.get_template("_ui.html").module.mark())
-    tile = re.search(r'<rect width="32" height="32" rx="([\d.]+)" fill="(#[0-9A-Fa-f]{6})"', svg)
-    size = re.search(r'width="(\d+)" height="\1" viewBox="0 0 32 32"', svg)
-    assert tile and size, svg
-    rings = [decls(body) for sel, body, chain in RULES
-             if len(chain) == 2 and _DARK_ONLY.fullmatch(chain[1])
-             and ".site-header .mark" in _parts(sel)]
-    assert rings, "the dark header mark has no edge"
-    ring = re.fullmatch(r"0 0 0 1px var\((--j-[\w-]+)\)", rings[-1].get("box-shadow", ""))
-    assert ring, rings[-1]
-    dark = tokens(JOURNEY, "dark")
-    assert _declared(".site-header", "background") == "var(--j-surface)"
-    assert contrast(dark[ring.group(1)], dark["--j-surface"]) >= 3.0
-    assert contrast(dark[ring.group(1)], tile.group(2)) >= 3.0
-    radius = float(tile.group(1)) * int(size.group(1)) / 32
-    assert abs(float(rings[-1].get("border-radius", "0px").removesuffix("px")) - radius) <= 0.5
-    light = [sel for sel, _body, chain in RULES if re.search(r"\.mark(?![\w-])", sel)
-             and not (len(chain) == 2 and _DARK_ONLY.fullmatch(chain[1]))]
-    assert light == [], "the light mark must stay exactly as the SVG draws it"
+def test_the_header_mark_is_exactly_as_the_svg_draws_it():
+    """The mark is a navy tile drawn by the SVG itself and reads on the white header, so no
+    journey rule touches it."""
+    assert [sel for sel, _body, _chain in RULES if re.search(r"\.mark(?![\w-])", sel)] == []
 
 
 def test_login_prints_the_google_button_unchanged(saas_cfg):
@@ -1321,19 +1261,13 @@ def _section(n: int) -> str:
 OB_RULES = list(iter_rules(_section(8)))
 
 
-def _ob_tokens(scheme: str) -> dict[str, str]:
-    """The --ob-* tints section 8 defines on :root, light, or light overlaid with dark."""
-    light: dict[str, str] = {}
-    dark: dict[str, str] = {}
+def _ob_tokens() -> dict[str, str]:
+    """The --ob-* tints section 8 defines on :root (the site is light only)."""
+    found: dict[str, str] = {}
     for sel, body, chain in OB_RULES:
-        if sel.strip() != ":root":
-            continue
-        found = {k: v for k, v in decls(body).items() if k.startswith("--ob-")}
-        if not chain:
-            light.update(found)
-        elif len(chain) == 1 and re.fullmatch(r"@media \(prefers-color-scheme:\s*dark\)", chain[0]):
-            dark.update(found)
-    return dict(light) if scheme == "light" else {**light, **dark}
+        if sel.strip() == ":root" and not chain:
+            found.update({k: v for k, v in decls(body).items() if k.startswith("--ob-")})
+    return found
 
 
 # --- the journey head on every step (spec 4.2) ------------------------------------------------
@@ -1347,11 +1281,8 @@ def test_every_step_loads_the_journey_look_after_the_motion_head(saas_cfg, path)
     markup = _ob(saas_cfg, path)
     assert_journey_head(markup)
     assert stylesheets(markup) == OB_SHEETS
-    assert meta_attrs(markup, "color-scheme") == [{"name": "color-scheme", "content": "light dark"}]
-    css = read_css(JOURNEY_CSS)
-    assert meta_attrs(markup, "theme-color") == [
-        {"name": "theme-color", "content": tokens(css, s)["--j-ground"].upper(),
-         "media": f"(prefers-color-scheme: {s})"} for s in ("light", "dark")]
+    assert meta_attrs(markup, "color-scheme") == LIGHT_SCHEME
+    assert meta_attrs(markup, "theme-color") == JOURNEY_THEME
 
 
 # --- spec 9 hooks, on the rendered pages ------------------------------------------------------
@@ -1619,19 +1550,17 @@ def test_section_8_recolours_the_motion_hooks_but_never_moves_them():
     assert bad == []
 
 
-def test_section_8_defines_its_tints_in_both_schemes():
-    light, dark = _ob_tokens("light"), _ob_tokens("dark")
-    assert set(light) == set(dark) == {"--ob-tint", "--ob-rule", "--ob-alarm"}
-    assert all(light[k] != dark[k] for k in light), "dark mode must redefine every tint"
+def test_section_8_defines_its_tints_once():
+    assert set(_ob_tokens()) == {"--ob-tint", "--ob-rule", "--ob-alarm"}
+    assert [c for _s, _b, c in OB_RULES if any("prefers-color-scheme" in a for a in c)] == []
 
 
-@pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_section_8_tints_keep_text_readable(scheme):
-    j, ob = tokens(read_css(JOURNEY_CSS), scheme), _ob_tokens(scheme)
+def test_section_8_tints_keep_text_readable():
+    j, ob = tokens(read_css(JOURNEY_CSS)), _ob_tokens()
     for fg in ("--j-text", "--j-muted", "--j-link"):          # chips, routes, labels, the Beta tag
-        assert contrast(j[fg], ob["--ob-tint"]) >= 4.5, (scheme, fg)
-    assert contrast(j["--j-danger-fg"], ob["--ob-alarm"]) >= 4.5, scheme   # the remove button
-    assert contrast(j["--j-link"], j["--j-surface"]) >= 3.0, scheme       # the envelope ring
+        assert contrast(j[fg], ob["--ob-tint"]) >= 4.5, fg
+    assert contrast(j["--j-danger-fg"], ob["--ob-alarm"]) >= 4.5   # the remove button
+    assert contrast(j["--j-link"], j["--j-surface"]) >= 3.0       # the envelope ring
 
 
 def test_step_4_links_keep_their_whole_tap_band_when_they_stack():
@@ -1677,8 +1606,8 @@ def _state(selector: str) -> str:
 
 
 def test_no_journey_rule_changes_the_frozen_activate_button(saas_cfg):
-    """motion.css's af-fill morph starts from exactly this button: flat #0B6BC7, pill corners,
-    opacity 1, also while app.js holds it disabled and busy (spec 5.2, premium pass v2)."""
+    """motion.css's af-fill morph starts from exactly this button: flat #0B6BC7, 8px corners,
+    opacity 1, also while app.js holds it disabled and busy (spec 5.2, Creator Finder buttons)."""
     page = _page(_ob(saas_cfg, "/onboarding/preview"))
     button = page.one("form", "activate").one(cls="btn--primary")
     plain = button.chain()
@@ -1694,7 +1623,7 @@ def test_no_journey_rule_changes_the_frozen_activate_button(saas_cfg):
                 if (prop == "background-image" and v != "none") or \
                         (prop in ("background", "background-color") and v not in colours) or \
                         (prop == "opacity" and v != "1") or \
-                        (prop.endswith("radius") and v != "var(--r-pill)") or \
+                        (prop.endswith("radius") and v != "var(--r-btn)") or \
                         prop in ("filter", "backdrop-filter", "mix-blend-mode"):
                     bad.append(f"{part} {{{prop}: {value}}}")
     assert bad == []
@@ -1755,8 +1684,8 @@ def test_an_invalid_field_stays_amber_in_every_state(saas_cfg):
 
 
 def test_the_sample_email_takes_no_onboarding_tint(saas_cfg):
-    """The light island (section 2) redefines the --j-* tokens only, so an --ob-* tint inside the
-    mailcard would turn dark in dark mode. The sample email stays white (spec 3, 5.3)."""
+    """An --ob-* tint inside the mailcard would paint the sample email. It stays white (spec 3,
+    5.3)."""
     markup = _ob(saas_cfg, "/onboarding/preview")
     card = _page(markup).one("article", "mailcard")
     bad = []
@@ -1889,7 +1818,8 @@ def test_the_dashboard_loads_the_journey_look_after_the_motion_head(saas_cfg, ma
              "/static/js/motion.js", "/static/vendor/basecoat-1.0.2-agad.css",
              "/static/css/journey.css", "/static/js/app.js"]
     assert [u for u in urls if u in order] == order
-    assert '<meta name="color-scheme" content="light dark">' in markup
+    assert meta_attrs(markup, "color-scheme") == LIGHT_SCHEME
+    assert meta_attrs(markup, "theme-color") == JOURNEY_THEME
 
 
 @pytest.mark.parametrize("state", DASH_STATES)
@@ -2099,7 +2029,7 @@ def test_section_nine_styles_only_what_the_dashboard_prints():
         chains.add(chain)
         loose += [p for p in _dash_split(sel) if not set(re.findall(r"\.([\w-]+)", p)) & DASH_ONLY]
     assert loose == []
-    assert chains <= {(), ("@media (prefers-color-scheme:dark)",)}, chains
+    assert chains <= {()}, chains
     for page in TEMPLATES.glob("*.html"):
         if page.name in ("dashboard.html", "_ui.html"):
             continue
@@ -2137,38 +2067,17 @@ def _dash_rgba(value: str) -> tuple[float, ...]:
     return tuple(float(x) for x in m.group(1).split(","))
 
 
-def test_the_live_panel_gains_an_edge_in_dark_only():
-    """Spec 5.2: navy #0B2545 sits close to the dark ground, so it gains a 1px edge at white 12
-    percent. The one value is the hairline token: navy on navy in light, white 12% in dark."""
+def test_the_live_panel_edge_is_the_hairline():
+    """Spec 5.2: the one value journey sets on the live panel is the hairline token, navy on navy,
+    so it vanishes on the navy panel."""
     css = read_css(JOURNEY_CSS)
     touched = {}
     for sel, body, _chain in iter_rules(css):
         if ".status--live" in _dash_split(sel):
             touched.update(decls(body))
     assert touched == {"border-color": "var(--j-hairline)"}
-    assert _dash_rgba(tokens(css, "dark")["--j-hairline"]) == (255, 255, 255, 0.12)
-    assert _dash_rgba(tokens(css, "light")["--j-hairline"])[:3] == (11, 37, 69)
-
-
-def _dash_dark() -> dict[str, dict[str, str]]:
-    out: dict[str, dict[str, str]] = {}
-    for sel, body, chain in iter_rules(_dash_section()):
-        if chain:
-            for part in _dash_split(sel):
-                out.setdefault(part, {}).update(decls(body))
-    return out
-
-
-def test_the_dashboard_panels_keep_aa_in_dark():
-    t, dark = tokens(read_css(JOURNEY_CSS), "dark"), _dash_dark()
-    paused = dark[".status--paused"]["background"]
-    assert re.fullmatch(r"#[0-9A-Fa-f]{6}", paused), paused
-    for fg, floor in (("--j-text", 4.5), ("--j-muted", 4.5), ("--j-link", 4.5), ("--j-edge", 3)):
-        assert contrast(t[fg], paused) >= floor, (fg, round(contrast(t[fg], paused), 2))
-    # The Gmail panel sits on the surface in dark, so its primary keeps a 3:1 edge (3.24, spec
-    # 5.3). On the amber ground #2A2110 the frozen blue would measure 2.98.
-    assert dark[".status--gmail"]["background"] == "var(--j-surface)"
-    assert contrast(t["--j-primary"], t["--j-surface"]) >= 3
+    hairline = re.fullmatch(r"rgba\(([^)]*)\)", tokens(css)["--j-hairline"].replace(" ", ""))
+    assert hairline and tuple(float(x) for x in hairline.group(1).split(","))[:3] == (11, 37, 69)
 
 
 # app.css paints these with a fixed light-page navy, so journey must repaint them from a token.
@@ -2178,123 +2087,7 @@ REDRAWN = [(".chip", "color"), (".chip .icon", "color"), (".usage-note--cap", "c
 
 
 @pytest.mark.parametrize("part,prop", REDRAWN, ids=[p for p, _ in REDRAWN])
-def test_every_fixed_light_colour_on_the_dashboard_follows_the_scheme(part, prop):
+def test_every_fixed_light_colour_on_the_dashboard_reads_a_journey_token(part, prop):
     values = [decls(body)[prop] for sel, body, chain in iter_rules(_dash_section())
               if not chain and part in _dash_split(sel) and prop in decls(body)]
     assert values and values[-1].startswith("var(--j-"), values
-
-
-# --- review focus: a phone in dark mode opening the dashboard ----------------------------------
-#
-# Uses Task 4's selector matcher (sel_split, sel_reaches, journey_style_rules) and Task 5's
-# _state(), which sit earlier in this file.
-
-# app.css tokens that section 2 re-points at the journey tokens, so they follow dark mode.
-_DASH_FOLLOWS = {"--ground", "--surface", "--sunk", "--line", "--line-strong", "--text-strong",
-                 "--text", "--text-muted"}
-# Colours that already read on both grounds, so they stay in dark mode on purpose: the frozen
-# primary blue #0B6BC7 (spec 5.3, 3.24 to 1 on the dark surface) and the amber #B86E00 that also
-# marks invalid fields in both schemes (4.33 to 1 on the dark surface). Both fill meter segments.
-_DASH_SCHEME_FREE = {"--blue-600", "--amber-600"}
-# Painted the same in both schemes on purpose (spec 3, 5.2, 9): the navy live panel, Google's
-# button, the white sample email, white text on the blue and red buttons, the navy skip link.
-_DASH_ISLANDS = {"status--live", "gsi-btn", "mailcard", "btn--primary", "btn--danger", "skip-link"}
-_DASH_PAINT = {"color": "color", "background": "background", "background-color": "background",
-               "fill": "fill", "stroke": "stroke", "border-color": "border", "border": "border",
-               "border-top": "border", "border-right": "border", "border-bottom": "border",
-               "border-left": "border", "border-block": "border", "border-inline": "border"}
-_DASH_LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(|\b(?:white|black)\b", re.I)
-
-
-def _dash_fixed(value: str) -> bool:
-    """True when an app.css colour stays the light-page colour in dark mode."""
-    names = set(re.findall(r"var\(\s*(--[\w-]+)", value))
-    return bool(_DASH_LITERAL.search(value)) or any(
-        not n.startswith(("--j-", "--ob-")) for n in names - _DASH_FOLLOWS - _DASH_SCHEME_FREE)
-
-
-def _dash_chain(node) -> list:
-    """The node and its ancestors as Task 4's matcher reads them: outermost first."""
-    out = []
-    while node is not None and node.tag != "#root":
-        out.append((node.tag, node.attrs))
-        node = node.parent
-    return out[::-1]
-
-
-# A journey rule that needs a hover, focus, press or visit does not repaint the part at rest.
-_DASH_ACTION = re.compile(r":(?:hover|active|visited|focus(?:-visible|-within)?)(?![\w-])")
-
-
-def _dash_at_rest(at) -> bool:
-    """Straight in the journey layer or in its dark block, never behind a width, hover or pointer
-    query: the rule holds for a phone at rest."""
-    return at[:1] == ("@layer journey",) and len(at) <= 2 and all(
-        _DARK_ONLY.fullmatch(a) for a in at[1:])
-
-
-def _dash_journey(rules) -> list:
-    """(selector parts, paint families) of the journey rules that count as a redraw."""
-    return [(sel_split(sel, ","), {_DASH_PAINT[p] for p in props if p in _DASH_PAINT})
-            for sel, props, at in rules if _dash_at_rest(at)]
-
-
-def _dash_redrawn(journey, part: str, el, family: str) -> bool:
-    """Some journey rule repaints ``family`` on ``el`` wherever app.css selector ``part`` does."""
-    acts = set(_DASH_ACTION.findall(part))
-    return any(family in fams and any(set(_DASH_ACTION.findall(q)) <= acts
-                                      and sel_reaches(_state(q), el) for q in parts)
-               for parts, fams in journey)
-
-
-_DASH_BUTTON = [("html", {}), ("body", {}),
-                ("button", {"class": "btn btn--secondary btn--sm", "type": "submit"})]
-
-
-@pytest.mark.parametrize("planted,counts", [
-    (".btn--secondary{color:var(--j-text)}", True),
-    ("@media (prefers-color-scheme:dark){.btn--secondary{color:var(--j-text)}}", True),
-    ("@media (min-width:960px){.btn--secondary{color:var(--j-text)}}", False),
-    ("@media (hover:hover) and (pointer:fine){.btn--secondary{color:var(--j-text)}}", False),
-    (".btn--secondary:hover{color:var(--j-text)}", False),
-], ids=["at rest", "dark block", "wide screens", "computers", "hover"])
-def test_only_a_redraw_a_phone_at_rest_gets_counts_on_the_dashboard(planted, counts):
-    """The test below stands for a phone in dark mode. A redraw behind a width, hover or pointer
-    query, or one that needs a hover, leaves that phone with app.css's navy on the dark surface."""
-    rules = [(s, decls(b), c) for s, b, c in iter_rules(f"@layer journey{{{planted}}}")]
-    got = _dash_redrawn(_dash_journey(rules), ".btn--secondary", _DASH_BUTTON, "color")
-    assert got is counts
-
-
-@pytest.mark.parametrize("state", DASH_STATES)
-def test_no_light_page_colour_survives_on_the_dashboard_in_dark_mode(saas_cfg, master_key, state):
-    """A phone in dark mode opening the dashboard. app.css paints some parts with fixed
-    light-page colours (navy text, sky tints, amber edges). Each one that lands on this page,
-    including what waits in a closed disclosure such as the Disconnect button, must be redrawn
-    by a journey rule, which wins over app.css whatever the specificity, or sit on a part that
-    is painted the same in both schemes on purpose."""
-    elements = []
-    for node in _dash_tree(_dash(saas_cfg, master_key, state)).walk():
-        chain = _dash_chain(node)
-        classes = {c for _tag, attrs in chain for c in attrs.get("class", "").split()}
-        if "body" in [tag for tag, _attrs in chain] and not classes & _DASH_ISLANDS:
-            elements.append((node, chain))
-    assert len(elements) > 50, "sanity: the page rendered"
-    journey = _dash_journey(journey_style_rules())
-    missing = []
-    for sel, body, chain in iter_rules(read_css(APP_CSS)):
-        if sel.startswith("@") or any(re.search(r"forced-colors|print", c) for c in chain):
-            continue
-        paint = {_DASH_PAINT[p]: v for p, v in decls(body).items()
-                 if p in _DASH_PAINT and _dash_fixed(v)}
-        if not paint:
-            continue
-        for part in sel_split(sel, ","):
-            for node, el in elements:
-                if not sel_reaches(_state(part), el):
-                    continue
-                for family, value in paint.items():
-                    if not _dash_redrawn(journey, part, el, family):
-                        missing.append(f"<{node.tag} class='{node.attrs.get('class', '')}'> "
-                                       f"{part} {{{family}: {value}}}")
-    assert missing == [], "redraw these in journey.css section 9: " + "; ".join(sorted(set(missing)))

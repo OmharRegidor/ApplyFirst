@@ -3,7 +3,7 @@
 The sign-up pages use eight of Basecoat's parts. tools/basecoat/trim.py cuts them out of the
 pinned upstream file, so these tests pin both files by sha256, run the trim again and require the
 same bytes, and read the trimmed file for anything that must never reach a phone: Tailwind's
-reset, the class-based dark mode, a colour block, a component we do not use, an endless
+reset, any dark mode (the site is light only), a colour block, a component we do not use, an endless
 animation, or an !important that no layer above Basecoat could override.
 """
 
@@ -35,7 +35,7 @@ NEW_FILES = (UPSTREAM, TRIM_PY, TRIMMED, BASECOAT_LICENCE, TAILWIND_LICENCE)
 # package/dist/basecoat.cdn.min.css in the npm tarball
 # https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.0.2.tgz
 UPSTREAM_SHA = "8123677adb9bba43be3298e1543bcc5fc763e8cda3d32dc74c806046a3537ca0"
-TRIMMED_SHA = "4aae6ed8773c27938e12e6c87139f99305fb680a4cd5298c7864034119325157"
+TRIMMED_SHA = "3f4ff87c788572fdd86b2dbf8b5f53ae33de0cf8fa8fedc5501246a146d3769a"
 GZIP_CAP = 7000                                                              # spec 8
 ALLOWED = {"btn", "card", "card-title", "card-description", "card-action", "field", "input",
            "label", "textarea", "alert", "badge"}                              # spec 4.3 step 4
@@ -235,12 +235,20 @@ def test_only_the_parts_the_sign_up_pages_use_are_styled(layer):
     assert not styled & set(UNUSED_PARTS)
 
 
-def test_dark_mode_follows_the_phone_setting_not_a_class(layer):
+def test_no_dark_mode_reaches_the_phone(layer):
+    """The site is light only, so trim drops both of Tailwind's dark forms: no class and no
+    prefers-color-scheme block can turn a Basecoat part dark on a phone set to dark."""
     css = _css(TRIMMED)
     assert ".dark" not in css and "html.dark" not in css
-    chains = [chain for _s, _b, chain in _rules(layer)]
-    assert any("@media (prefers-color-scheme:dark)" in chain for chain in chains)
-    assert not re.search(r"prefers-color-scheme:\s*light", css)
+    assert "prefers-color-scheme" not in css
+    assert all(not any("prefers-color-scheme" in at for at in chain)
+               for _s, _b, chain in _rules(layer))
+
+
+def test_trim_drops_a_dark_rule_it_knows(trim):
+    source = _lf_bytes(UPSTREAM).replace(
+        b"@layer components{", b"@layer components{.btn:is(html.dark *){color:red}", 1)
+    assert b"color:red" not in trim.trim(source)
 
 
 def test_no_colour_block_font_or_easing_variable_is_defined(layer):

@@ -187,10 +187,10 @@ def test_the_page_wears_the_journey_look(saas_cfg, monkeypatch):
         "css/app.css", "vendor/basecoat-1.0.2-agad.css", "css/journey.css")]
     assert markup.index(sheets[-1]) < markup.index(static_assets.static_url("js/app.js"))
     metas = {e.attrs.get("name"): e.attrs for e in elements(markup) if e.tag == "meta"}
-    assert metas["color-scheme"]["content"] == "light dark"
-    themes = [e.attrs.get("media") for e in elements(markup)
+    assert metas["color-scheme"]["content"] == "light"
+    themes = [e.attrs for e in elements(markup)
               if e.tag == "meta" and e.attrs.get("name") == "theme-color"]
-    assert themes == ["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]
+    assert themes == [{"name": "theme-color", "content": "#FFFFFF"}], "light only, one colour"
     assert re.search(r'<body class="is-auth">', markup), "the login card layout"
     assert count_class(markup, "site-header") == 1
 

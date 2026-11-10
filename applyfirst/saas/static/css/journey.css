@@ -1,62 +1,58 @@
-/* Agad's look (premium pass v2: one calm ground, hairlines, pill buttons, Inter). Loaded after
+/* Agad's look (premium pass v2: one calm ground, hairlines, Geist and 8px buttons from Creator Finder). Loaded after
    app.css by every page. All but @font-face sits in @layer journey. Terse on purpose: the gzip
    cap is 8,000 B. */
 
 /* ---- 1 fonts */
-/* Inter 4.1 (OFL, licenses/OFL-inter.txt), built by tools/fonts/build_inter.py, which also
-   prints the fallback numbers. No ?v on the url: the file name carries the version. */
-@font-face{font-family:"Inter Agad";font-style:normal;font-weight:400 600;font-display:swap;
-  src:url("../fonts/inter-4.1-latin-wght.woff2") format("woff2");
-  unicode-range:U+0020-007E,U+00A0-00FF,U+2000-206F,U+20B1}
-@font-face{font-family:"Inter Agad Fallback";src:local("Segoe UI"),local("SegoeUI"),
-  local("Roboto"),local("Roboto Regular"),local("Roboto-Regular");size-adjust:107.03%;
-  ascent-override:90.6%;descent-override:22.54%;line-gap-override:0%}
+/* Geist (OFL, licenses/OFL-geist.txt), fetched byte for byte by tools/fonts/build_geist.py,
+   which also prints the fallback numbers. Two Fontsource subsets: latin, and latin-ext (it holds
+   the peso sign). No ?v on the url: the file name carries the version. */
+@font-face{font-family:"Geist Agad";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("../fonts/geist-5.3.0-latin-wght.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Agad";font-style:normal;font-weight:100 900;font-display:swap;
+  src:url("../fonts/geist-5.3.0-latin-ext-wght.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Geist Agad Fallback";src:local("Segoe UI"),local("SegoeUI"),
+  local("Roboto"),local("Roboto Regular"),local("Roboto-Regular");size-adjust:105.2%;
+  ascent-override:95.53%;descent-override:28.04%;line-gap-override:0%}
 
 @layer journey{
 /* ---- 2 tokens */
-/* One ground per scheme: a white page with a #F5F7FA soft tile, or near-black #05080D with
-   #0B1118 cards. Navy ink for headings, one body grey, #0B6BC7 on buttons and links. --j-primary
-   is the frozen #0B6BC7 in both schemes (motion.css's af-fill starts from it). The second rule
-   points app.css's own tokens at ours, so every app.css rule that reads them follows dark mode. */
-:root{color-scheme:light dark;--j-ground:#FFFFFF;--j-surface:#FFFFFF;--j-tile:#F5F7FA;--j-raised:#FFFFFF;--j-text:#0B2545;--j-muted:#3D4B60;--j-edge:#74859D;--j-link:#0B6BC7;--j-primary:#0B6BC7;--j-primary-hover:#1474D0;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.04)}
-:root,.mailcard,.gsi-btn{--ground:var(--j-ground);--surface:var(--j-surface);--sunk:var(--j-tile);--raised:var(--j-raised);--line:var(--j-hairline);--line-strong:var(--j-edge);--text-strong:var(--j-text);--text:var(--j-muted);--text-muted:var(--j-muted)}
-/* The sample email and Google's button stay light in both schemes. var() resolves where it is
-   declared, so the island redefines the --j-* values and sits on both mapping rules. */
-.mailcard,.gsi-btn{color-scheme:light}
+/* Light only, on every page, whatever the phone or computer is set to: a white page with a
+   #F5F7FA soft tile. Navy ink for headings, one body grey, #0B6BC7 on buttons and links.
+   --j-primary is the frozen #0B6BC7 (motion.css's af-fill starts from it). color-scheme keeps
+   form fields and scrollbars light too. The second rule points app.css's own tokens at ours. */
+:root{color-scheme:light;--j-ground:#FFFFFF;--j-surface:#FFFFFF;--j-tile:#F5F7FA;--j-raised:#FFFFFF;--j-text:#0B2545;--j-muted:#3D4B60;--j-edge:#74859D;--j-link:#0B6BC7;--j-primary:#0B6BC7;--j-primary-hover:#1474D0;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.04)}
+:root{--ground:var(--j-ground);--surface:var(--j-surface);--sunk:var(--j-tile);--raised:var(--j-raised);--line:var(--j-hairline);--line-strong:var(--j-edge);--text-strong:var(--j-text);--text:var(--j-muted);--text-muted:var(--j-muted)}
 .mailcard{color:var(--j-text)}
-@media (prefers-color-scheme:dark){
-:root{--j-ground:#05080D;--j-surface:#0B1118;--j-tile:#0B1118;--j-raised:#111923;--j-text:#F2F5F9;--j-muted:#A3B0C0;--j-edge:#6A7B93;--j-link:#5CB8F0;--j-hairline:rgba(255,255,255,.12);--j-attn-fg:#F5C66B;--j-attn-bg:#2A2110;--j-ok-fg:#6FD39A;--j-ok-bg:#10281C;--j-danger-fg:#FF8A80;--j-shadow:0 1px 2px rgba(0,0,0,.4)}
-.mailcard,.gsi-btn{--tint:var(--sky-50);--tint-2:var(--sky-100);--tint-line:var(--sky-200);--ink:var(--navy-900);--ink-soft:var(--navy-600);--j-ground:#FFFFFF;--j-surface:#FFFFFF;--j-tile:#F5F7FA;--j-raised:#FFFFFF;--j-text:#0B2545;--j-muted:#3D4B60;--j-edge:#74859D;--j-link:#0B6BC7;--j-hairline:rgba(11,37,69,.1);--j-attn-fg:#7A4400;--j-attn-bg:#FFF6E6;--j-ok-fg:#11663A;--j-ok-bg:#EAF7EF;--j-danger-fg:#B3261E;--j-shadow:0 1px 2px rgba(11,37,69,.04)}
-}
 /* ---- 3 basecoat-map */
 /* Spec 4.4: Basecoat's names on our palette, then the --color-* aliases its trimmed rules read. */
-:root,.mailcard,.gsi-btn{--background:var(--j-ground);--foreground:var(--j-text);--card:var(--j-surface);--card-foreground:var(--j-text);--primary:#0B6BC7;--primary-foreground:#FFFFFF;--secondary:var(--j-surface);--muted:var(--j-tile);--muted-foreground:var(--j-muted);--border:var(--j-hairline);--input:var(--j-edge);--ring:var(--j-link);--destructive:var(--j-danger-fg);--radius:12px;--color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);--color-card-foreground:var(--card-foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-secondary:var(--secondary);--color-muted:var(--muted);--color-muted-foreground:var(--muted-foreground);--color-border:var(--border);--color-input:var(--input);--color-ring:var(--ring);--color-destructive:var(--destructive)}
+:root{--background:var(--j-ground);--foreground:var(--j-text);--card:var(--j-surface);--card-foreground:var(--j-text);--primary:#0B6BC7;--primary-foreground:#FFFFFF;--secondary:var(--j-surface);--muted:var(--j-tile);--muted-foreground:var(--j-muted);--border:var(--j-hairline);--input:var(--j-edge);--ring:var(--j-link);--destructive:var(--j-danger-fg);--radius:12px;--color-background:var(--background);--color-foreground:var(--foreground);--color-card:var(--card);--color-card-foreground:var(--card-foreground);--color-primary:var(--primary);--color-primary-foreground:var(--primary-foreground);--color-secondary:var(--secondary);--color-muted:var(--muted);--color-muted-foreground:var(--muted-foreground);--color-border:var(--border);--color-input:var(--input);--color-ring:var(--ring);--color-destructive:var(--destructive)}
 /* ---- 4 base */
 /* One text size on every device (17px body, 15px small, 13px floor), never switched on width.
    Type goes through app.css's own tokens, so no element rule here outranks an app.css class.
-   Inter at 400 is not thin, so body text needs no extra weight and no word-spacing. Headings
-   ask for 650: Apple devices draw SF at 650, and Inter (400 to 600) settles at 600. */
+   Geist on every device, Apple too. Headings 600, like Creator Finder. */
 :root{--fs-body:1.0625rem;--fs-lead:var(--fs-body);--fs-small:.9375rem;--fs-caption:.8125rem;--fs-h1:1.75rem;--fs-h3:1.125rem}
-body{font-family:-apple-system,BlinkMacSystemFont,"Inter Agad","Inter Agad Fallback",system-ui,"Segoe UI",Roboto,sans-serif;font-size-adjust:none;font-weight:400;line-height:1.55;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-h1,h2{font-weight:650;letter-spacing:-.02em}
+body{font-family:"Geist Agad","Geist Agad Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size-adjust:none;font-weight:400;line-height:1.55;letter-spacing:0;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2{font-weight:600;letter-spacing:-.02em}
 h3{font-weight:600}
 :where(a:not(.btn,.gsi-btn,.skip-link)){color:var(--j-link)}
 :focus-visible{outline-color:var(--j-link)}
 @media (hover:hover) and (pointer:fine){:root{--fs-body:1.0625rem;--fs-small:.9375rem;--fs-h1:1.875rem}}
 /* ---- 5 components */
 /* Every Basecoat leak spec 5.2 lists is switched off here by name (tests/test_saas_journey.py).
-   Buttons are compact pills: 44px on touch, 40px with a mouse, 15px semibold. */
-.btn{height:auto;min-height:44px;padding:0 20px;gap:8px;border-radius:var(--r-pill);background-clip:border-box;font-size:.9375rem;font-weight:600;letter-spacing:-.006em;box-shadow:none;transition:none}
+   Buttons are Creator Finder's: 8px corners, 44px on touch, 40px with a mouse, 15px medium. */
+.btn{height:auto;min-height:44px;padding:0 20px;gap:8px;border-radius:var(--r-btn);background-clip:border-box;font-size:.9375rem;font-weight:500;letter-spacing:0;box-shadow:none;transition:none}
 .btn:active{transform:none;translate:none}
 .btn:disabled{opacity:1}
 .btn:focus-visible,.input:focus-visible{outline-style:solid}
 .btn svg,.alert>svg{width:20px;height:20px}
 .btn svg[width="16"]{width:16px;height:16px}
 .btn--primary{background-color:var(--j-primary);background-image:none;color:#FFFFFF}
-.btn--secondary{background:transparent;color:var(--j-text);border-color:var(--j-edge)}
+.btn--secondary{background:var(--j-surface);color:var(--j-text);border-color:var(--j-edge)}
 @media (hover:hover){.btn--primary:hover{background-color:var(--j-primary-hover)}.btn--secondary:hover{background:var(--j-tile)}}
 /* Frozen (spec 5.2, 9): disabled and busy stay the af-fill start, and win over hover. */
-.btn--primary:is([disabled],[data-state=busy]){background-color:var(--j-primary);opacity:1;border-radius:var(--r-pill)}
+.btn--primary:is([disabled],[data-state=busy]){background-color:var(--j-primary);opacity:1;border-radius:var(--r-btn)}
 @media (hover:hover) and (pointer:fine){.btn{min-height:40px}}
 .btn.btn--lg{min-height:44px;padding:0 24px}
 /* Quiet actions: link colour, and a 44px tap band from ::after (never on a .btn). */
@@ -64,13 +60,13 @@ h3{font-weight:600}
 .text-link::after,.back-link::after{content:"";position:absolute;inset:50% -8px auto;height:44px;margin-top:-22px}
 .text-link:hover,.back-link:hover{text-decoration:underline}
 /* Fields: label above, control, hint below. The hint keeps its id and aria-describedby.
-   Inputs: 44px, radius 10, a 3px soft ring on focus around a 2px blue edge. */
+   Inputs: 44px, radius 8 like the buttons, a 3px soft ring on focus around a 2px blue edge. */
 .field>*{order:2}
 .field>:is(.field__label,.input,.add-row){order:0}
 .field>.field__hint{order:1}
 .field__label{display:block;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--j-text)}
 .field__hint{font-size:var(--fs-small);color:var(--j-muted)}
-.input{height:auto;min-height:44px;padding:9px 14px;font-weight:inherit;letter-spacing:inherit;border:1px solid var(--j-edge);border-radius:10px;background:var(--j-surface);color:var(--j-text);font-size:max(16px,1rem);line-height:1.5;box-shadow:none;transition:none}
+.input{height:auto;min-height:44px;padding:9px 14px;font-weight:inherit;letter-spacing:inherit;border:1px solid var(--j-edge);border-radius:var(--r-btn);background:var(--j-surface);color:var(--j-text);font-size:max(16px,1rem);line-height:1.5;box-shadow:none;transition:none}
 textarea.input{field-sizing:fixed}
 @media (hover:hover){.input:hover{border-color:var(--j-muted)}}
 .input:focus{border-color:var(--j-link)}
@@ -103,7 +99,6 @@ textarea.input{field-sizing:fixed}
 .site-header{position:sticky;top:0;z-index:20;padding-block:0;background:var(--j-surface);border-bottom:1px solid var(--j-hairline)}
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
 .site-header{background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-@media (prefers-color-scheme:dark){.site-header{background:rgba(5,8,13,.72)}}
 @media (prefers-reduced-transparency:reduce){.site-header{background:var(--j-surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 }
 .site-header__in{min-height:56px}
@@ -113,11 +108,9 @@ textarea.input{field-sizing:fixed}
 .site-footer{background:none;border-top:1px solid var(--j-hairline);color:var(--j-muted);padding-block:12px 28px;font-size:var(--fs-caption)}
 .site-footer a{color:var(--j-muted);text-decoration:none}
 .site-footer a:hover{color:var(--j-text);text-decoration:underline}
-/* The mark's navy tile melts into the dark header, so dark mode draws its edge. */
-@media (prefers-color-scheme:dark){.site-header .mark{border-radius:8px;box-shadow:0 0 0 1px var(--j-edge)}}
 /* ---- 7 login */
 /* Sign in and the failed sign-in page: one centred card on the soft ground, like an Apple ID
-   sign-in. The card is the raised white (or #111923 in dark) on the tile. */
+   sign-in. The card is the raised white on the tile. */
 .is-auth{background:var(--j-tile)}
 .is-auth main{display:flex;flex-direction:column;justify-content:center}
 .auth{padding-block:24px 48px}
@@ -130,9 +123,8 @@ textarea.input{field-sizing:fixed}
 /* ---- 8 onboarding */
 /* Spec 6.2. Colours, type and corners only, plus Step 4's row gap: every size, place and animation
    the frozen motion files read (spec 9) stays app.css's, and the layout still switches at 960 and
-   1100px. Three local tokens carry the dark versions of the light blues app.css paints. */
+   1100px. Three local tokens name the light blues app.css paints. */
 :root{--ob-tint:#EEF7FD;--ob-rule:#C9D6E6;--ob-alarm:#FDEEEC}
-@media (prefers-color-scheme:dark){:root{--ob-tint:#122233;--ob-rule:#2E4057;--ob-alarm:#3A1E1B}}
 .ob-main .lead{color:var(--j-muted)}
 .h-mini,.sample__label{font-size:var(--fs-caption);font-weight:600}
 /* Stepper: passed bars and nodes, the rail's current row and line. */
@@ -176,8 +168,7 @@ textarea.input{field-sizing:fixed}
 /* ---- 9 dashboard */
 /* Spec 6.3. The status panel, then one 40rem column of three groups of rows, then a plain help
    note. Every selector names a class only dashboard.html prints. The panel frame is motion's
-   (navy, 20px): only its edge colour is set here, the hairline, which vanishes on navy in light
-   and is white at 12% in dark. The dark block redraws the fixed light tints of the panels. */
+   (navy, 20px): only its edge colour is set here, the hairline, which vanishes on navy. */
 .dash__stack{max-width:40rem}
 .dash__grid{grid-template-columns:minmax(0,1fr);gap:16px}
 .dash__group{padding:14px 20px 4px}
@@ -203,14 +194,6 @@ textarea.input{field-sizing:fixed}
 .dash__help h2{font-size:inherit;color:var(--j-text)}
 .dash__help ol{margin:6px 0;padding-left:20px}
 .status--live{border-color:var(--j-hairline)}
-@media (prefers-color-scheme:dark){
-.status--gmail{background:var(--j-surface)}
-.status--gmail,.status--gmail details{border-color:rgba(245,198,107,.35)}
-.status--gmail .status__icon{background:rgba(245,198,107,.14);color:var(--j-attn-fg)}
-.status--paused{background:#0F2436;border-color:rgba(92,184,240,.3)}
-.status__icon,.status--paused .status__kw .icon{color:var(--j-link)}
-.status--empty .status__icon,.status--paused .status__icon{background:rgba(92,184,240,.12)}
-}
 /* ---- 10 signin-failed */
 .auth__icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--j-attn-bg);color:var(--j-attn-fg)}
 /* ---- 11 motion */

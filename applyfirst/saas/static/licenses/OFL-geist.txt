@@ -1,14 +1,12 @@
-Inter 4.1, served by Agad as applyfirst/saas/static/fonts/inter-4.1-latin-wght.woff2.
-Source: google/fonts ofl/inter/Inter[opsz,wght].ttf at commit e1d6480102fed30739fead0faee463101f892c8f.
-Modified by Agad with tools/fonts/build_inter.py: optical size pinned at 14, weight limited to
-400-600, characters limited to Basic Latin, Latin-1 Supplement, General Punctuation and U+20B1.
-No glyph was redrawn. The licence below covers the modified font unchanged.
+Geist (variable, wght 100-900), served by Agad as applyfirst/saas/static/fonts/geist-5.3.0-latin-wght.woff2 and geist-5.3.0-latin-ext-wght.woff2.
+Source: the npm package @fontsource-variable/geist@5.3.0 (Fontsource), files copied unchanged.
+The licence below covers these files.
 
-Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------
@@ -24,7 +22,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The

@@ -30,7 +30,7 @@ OUTPUT = ROOT / "applyfirst" / "saas" / "static" / "vendor" / f"basecoat-{VERSIO
 SOURCE_SHA256 = "8123677adb9bba43be3298e1543bcc5fc763e8cda3d32dc74c806046a3537ca0"
 SOURCE_URL = "https://registry.npmjs.org/basecoat-css/-/basecoat-css-1.0.2.tgz"
 SOURCE_IN_PACKAGE = "package/dist/basecoat.cdn.min.css"
-TRIMMED_ON = "2026-09-25"           # printed in the header; change it by hand when you re-trim
+TRIMMED_ON = "2026-11-10"           # printed in the header; change it by hand when you re-trim
 GZIP_CAP = 7000                     # spec 8
 
 # Step 4: the only Basecoat component classes the sign-up pages use.
@@ -45,10 +45,10 @@ NEVER_IN_OUR_MARKUP = re.compile(
     r"|\[type=(?:checkbox|radio|range)\]|\[role=switch\]|:checked")
 # Step 4c: a rule with !important is dropped. An important declaration in the lowest layer beats
 # every declaration in the layers above it, so journey.css could never override it.
-# Step 5: the two dark forms Tailwind writes for Basecoat.
+# Step 5: the two dark forms Tailwind writes for Basecoat. Agad is light only, so a rule in
+# either form is dropped; any other form stops the script.
 DARK_IS = ":is(html.dark *)"
 DARK_PREFIX = "html.dark "
-DARK_MEDIA = "@media (prefers-color-scheme:dark)"
 # Step 3: theme variables never copied. --color-* carry colour, and journey.css supplies the ones
 # the kept rules read (spec 4.4). The others collide with app.css (--font-sans, the frozen
 # --ease-out) or serve dropped parts, so a kept rule that reads one of them stops the script.
@@ -215,7 +215,8 @@ def can_match_our_markup(selector: str) -> bool:
 # --- deciding -------------------------------------------------------------------------------
 
 def _undark(selector: str) -> str:
-    """Step 5: the selector without its dark marker, which must sit outside every bracket."""
+    """Step 5: the selector without its dark marker, which must sit outside every bracket. Called
+    only to check the form is one this script knows before the rule is dropped."""
     at = selector.find(DARK_IS)
     if at < 0:
         at, selector = 0, selector.removeprefix(DARK_PREFIX)
@@ -232,16 +233,17 @@ def _keep_rule(rule: Node) -> Node | None:
     if any(dark) and not all(dark):
         raise TrimError(f"a selector list mixes light and dark: {rule.prelude[:80]!r}")
     if all(dark):
-        selectors = [_undark(s) for s in selectors]
-    elif "dark" in rule.prelude:
+        for s in selectors:
+            _undark(s)
+        return None                                                         # step 5
+    if "dark" in rule.prelude:
         raise TrimError(f"a dark form this script does not know: {rule.prelude[:80]!r}")
     if not all(classes(s) and classes(s) <= ALLOWED for s in selectors):
         return None                                                         # step 4
     selectors = [s for s in selectors if can_match_our_markup(s)]            # step 4b
     if not selectors or "!important" in rule.body:                          # step 4c
         return None
-    kept = Node(",".join(selectors), body=rule.body)
-    return Node(DARK_MEDIA, children=[kept]) if all(dark) else kept
+    return Node(",".join(selectors), body=rule.body)
 
 
 def _filter(nodes: list[Node]) -> list[Node]:
