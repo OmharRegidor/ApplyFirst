@@ -260,7 +260,8 @@ def test_the_login_redirect_guards_exactly_the_spec_pages(saas_cfg):
         ("GET", "/me"), ("GET", "/api/oauth-credentials/{cred_id}"),
         ("POST", "/auth/logout"), ("POST", "/onboarding/profile"),
         ("POST", "/onboarding/keywords"), ("POST", "/onboarding/keywords/{keyword_id}/delete"),
-        ("POST", "/onboarding/activate"), ("POST", "/auth/disconnect-gmail")}
+        ("POST", "/onboarding/activate"), ("POST", "/auth/disconnect-gmail"),
+        ("POST", "/owner/v1")}
 
 
 @pytest.mark.parametrize("path", SPEC_PAGES + (

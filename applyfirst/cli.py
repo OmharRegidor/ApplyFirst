@@ -35,6 +35,7 @@ from pathlib import Path
 
 from applyfirst import backup as backup_mod
 from applyfirst import log
+from applyfirst import pause
 from applyfirst.config import Settings, load_settings
 from applyfirst.health import health_status, parse_iso
 from applyfirst.models import RawJob
@@ -146,19 +147,32 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"  interval : every ~{interval}s")
     print(f"  alerts   : {notifier.describe()}")
     print(f"  AI       : {_ai_status(engine, profile, s)}")
+    print(f"  switch   : {'off' if pause.is_paused(s.pause_file) else 'on'}"
+          f"{'' if s.pause_file else ' (no switch file set)'}")
     print("  (Ctrl+C to stop)\n")
     log.event(_LOG, "run_started", keywords=keywords, interval=interval)
 
     source = OnlineJobsPHSource()
     cycle = 0
+    was_paused = False
     try:
         while True:
             cycle += 1
             print(f"--- cycle {cycle} ---")
             try:
                 _maybe_daily_backup(store, db_path)
-                res = run_cycle(store, source, notifier=notifier, engine=engine, profile=profile,
-                                title_words=s.title_words)
+                paused = pause.is_paused(s.pause_file)
+                if paused != was_paused:
+                    print("  ⏸ switched off in Agad, no emails" if paused else "  ▶ switched back on")
+                    log.event(_LOG, "paused" if paused else "resumed", cycle=cycle)
+                    was_paused = paused
+                if paused:
+                    # Still record new jobs, so turning it back on never sends a backlog.
+                    # No notifier and no AI engine, so nothing is emailed and nothing is spent.
+                    res = run_cycle(store, source, fetch_details=False, title_words=s.title_words)
+                else:
+                    res = run_cycle(store, source, notifier=notifier, engine=engine,
+                                    profile=profile, title_words=s.title_words)
                 summary = f"  new={res.new_total} emailed={res.emailed}"
                 if res.email_errors:
                     summary += f" email_errors={res.email_errors}"

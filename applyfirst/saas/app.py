@@ -29,7 +29,7 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from applyfirst import log
+from applyfirst import log, pause
 from applyfirst.saas import (crypto, db, google_oauth, onboarding, preview, reconnect,
                              session, static_assets)
 from applyfirst.saas.config import DEADMAN_THRESHOLD, SaaSConfig, load_saas_config
@@ -377,9 +377,40 @@ def create_app(config: SaaSConfig | None = None) -> FastAPI:
             "csrf_token": csrf_for(user),
             "gmail_error": _gmail_error_flag(request),
             "activated_fresh": _activated_fresh(profile.activated_at, now),
+            "v1_owner": _is_v1_owner(user),
             "watching_since": watching_since_text(
                 profile.activated_at, db.gmail_connected_at(conn, user.id), now),
         }, conn, user)
+
+    # --- the owner's V1 on/off switch -------------------------------------------
+    # One page, seen only by the account whose email is cfg.v1_owner_email. Everyone else,
+    # signed in or not, gets the same 404 as a page that does not exist.
+
+    def _is_v1_owner(user: db.User | None) -> bool:
+        return bool(user and cfg.v1_switch_enabled
+                    and user.email.strip().lower() == cfg.v1_owner_email.strip().lower())
+
+    @app.get("/owner/v1", response_class=HTMLResponse)
+    def v1_switch_page(request: Request, user: db.User | None = Depends(current_user)):
+        if not _is_v1_owner(user):
+            raise HTTPException(status_code=404)
+        resp = _TEMPLATES.TemplateResponse(request, "owner_v1.html", {
+            "user": user,
+            "v1_on": not pause.is_paused(cfg.v1_pause_file),
+            "csrf_token": csrf_for(user),
+        })
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.post("/owner/v1", dependencies=[Depends(require_csrf)])
+    def v1_switch_set(state: str = Form(""), user: db.User = Depends(require_user)):
+        if not _is_v1_owner(user):
+            raise HTTPException(status_code=404)
+        if state not in ("on", "off"):
+            raise HTTPException(status_code=400, detail="state must be on or off")
+        pause.set_paused(cfg.v1_pause_file, state == "off")
+        log.event(_LOG, "v1_switch", state=state)
+        return RedirectResponse("/owner/v1", status_code=303)
 
     # --- auth ----------------------------------------------------------------
 

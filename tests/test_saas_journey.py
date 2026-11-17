@@ -35,7 +35,8 @@ SECTIONS = ("fonts", "tokens", "basecoat-map", "base", "components", "chrome", "
 # Spec 4.2, widened by the premium redesign (brief decision 10): every page loads the look.
 SPEC_JOURNEY = {"login.html", "onboarding_connect_gmail.html", "onboarding_profile.html",
                 "onboarding_keywords.html", "onboarding_preview.html", "dashboard.html",
-                "signin_failed.html", "home.html", "privacy.html", "terms.html"}
+                "signin_failed.html", "home.html", "privacy.html", "terms.html",
+                "owner_v1.html"}
 PAGE_TEMPLATES = sorted(p.name for p in TEMPLATES.glob("*.html")
                         if not p.name.startswith("_") and p.name != "base.html")
 WIDENED = ("/", "/privacy", "/terms")             # joined the look in the premium redesign
@@ -2031,7 +2032,7 @@ def test_section_nine_styles_only_what_the_dashboard_prints():
     assert loose == []
     assert chains <= {()}, chains
     for page in TEMPLATES.glob("*.html"):
-        if page.name in ("dashboard.html", "_ui.html"):
+        if page.name in ("dashboard.html", "_ui.html", "owner_v1.html"):   # owner_v1 is a dashboard page
             continue
         src = page.read_text(encoding="utf-8")
         assert [m for m in DASH_MACROS if m in src] == [], page.name

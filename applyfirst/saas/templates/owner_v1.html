@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% from "_icons.html" import icon %}
+{#- The owner's V1 on/off switch. Only the account named in APPLYFIRST_V1_OWNER_EMAIL reaches this
+    page (everyone else gets a 404). Off means V1 keeps checking jobs but emails nothing. -#}
+{% block title %}V1 emails · Agad{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ static_url('vendor/basecoat-1.0.2-agad.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/journey.css') }}">
+{% endblock %}
+{% block content %}
+<div class="dash">
+  <div class="container--app dash__stack">
+    {% call ui.sheet("Your V1 job emails", "v1-title", cls="dash__group") %}
+    <div class="dash__row">
+      <p class="dash__label">V1 emails</p>
+      {%- if v1_on %}
+      {{ ui.badge("On", "ok") }}
+      {%- else %}
+      {{ ui.badge("Off", "attention") }}
+      {%- endif %}
+    </div>
+    {%- if v1_on %}
+    <p>V1 is sending you a ready application for every new match.</p>
+    <form method="post" action="/owner/v1">
+      {{ ui.csrf_field(csrf_token) }}
+      <input type="hidden" name="state" value="off">
+      {{ ui.button("Turn off", variant="secondary", busy="Turning off") }}
+    </form>
+    {%- else %}
+    <p>V1 is off. It still checks for jobs but sends no emails. When you turn it back on, only jobs posted after that are sent.</p>
+    <form method="post" action="/owner/v1">
+      {{ ui.csrf_field(csrf_token) }}
+      <input type="hidden" name="state" value="on">
+      {{ ui.button("Turn on", busy="Turning on") }}
+    </form>
+    {%- endif %}
+    <p class="muted">A change takes effect on V1's next check, within about 5 minutes.</p>
+    {% endcall %}
+    <p><a class="text-link" href="/dashboard">Back to the dashboard</a></p>
+  </div>
+</div>
+{% endblock %}

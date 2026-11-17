@@ -82,6 +82,14 @@ class SaaSConfig:
     # stops paging through /health and the start-up alert, so the one monitor stays free to
     # report a dead or blind worker.
     ai_off_ok: bool = False
+    # The owner's V1 on/off switch. The file is the one V1 reads as APPLYFIRST_PAUSE_FILE, and
+    # only the Agad account with v1_owner_email sees the switch page. Either one unset hides it.
+    v1_pause_file: str | None = None
+    v1_owner_email: str | None = None
+
+    @property
+    def v1_switch_enabled(self) -> bool:
+        return bool(self.v1_pause_file and self.v1_owner_email)
 
     @property
     def is_production(self) -> bool:
@@ -180,6 +188,8 @@ def load_saas_config() -> SaaSConfig:
         log_level=os.getenv("APPLYFIRST_LOG_LEVEL") or "INFO",
         worker_stall_seconds=int(os.getenv("APPLYFIRST_WORKER_STALL_SECONDS") or "900"),
         ai_off_ok=_as_bool(os.getenv("APPLYFIRST_AI_OFF_OK")),
+        v1_pause_file=_filled("APPLYFIRST_V1_PAUSE_FILE"),
+        v1_owner_email=_filled("APPLYFIRST_V1_OWNER_EMAIL") or _filled("APPLYFIRST_OWNER_EMAIL"),
     )
 
 

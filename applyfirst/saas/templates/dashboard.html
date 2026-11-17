@@ -95,6 +95,13 @@
         <p class="dash__value">{% if profile and profile.job_type %}{{ profile.job_type }}{% else %}Not set yet{% endif %}</p>
         <a class="text-link dash__end" href="/onboarding/profile">Edit details</a>
       </div>
+      {%- if v1_owner | default(false) %}
+      <div class="dash__row">
+        <p class="dash__label">V1 emails</p>
+        <p class="dash__value">Your own V1 job emails</p>
+        <a class="text-link dash__end" href="/owner/v1">Turn on or off</a>
+      </div>
+      {%- endif %}
       {% endcall %}
 
       {% call ui.sheet("Gmail", "gm-title", cls="dash__group", arrive=(gmail_connected and not retry)) %}

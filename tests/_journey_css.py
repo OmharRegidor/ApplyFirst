@@ -25,7 +25,8 @@ BASECOAT_CSS: Path = STATIC / "vendor" / "basecoat-1.0.2-agad.css"
 JOURNEY_TEMPLATES: list[str] = ["login.html", "onboarding_connect_gmail.html",
                                 "onboarding_profile.html", "onboarding_keywords.html",
                                 "onboarding_preview.html", "dashboard.html",
-                                "signin_failed.html", "home.html", "privacy.html", "terms.html"]
+                                "signin_failed.html", "home.html", "privacy.html", "terms.html",
+                                "owner_v1.html"]
 
 # At-rules whose block holds more rules. Every other at-rule with a block (@font-face, @property,
 # @keyframes, @view-transition) is yielded whole, like a style rule.

@@ -40,6 +40,8 @@ class Settings:
     # observability
     log_json: bool = False
     log_level: str = "INFO"
+    # the on/off switch file Agad's owner page writes; while it exists, no emails go out
+    pause_file: str | None = None
 
 
 def load_settings() -> Settings:
@@ -65,4 +67,5 @@ def load_settings() -> Settings:
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         log_json=_as_bool(os.getenv("APPLYFIRST_LOG_JSON")),
         log_level=os.getenv("APPLYFIRST_LOG_LEVEL", "INFO"),
+        pause_file=os.getenv("APPLYFIRST_PAUSE_FILE") or None,
     )
