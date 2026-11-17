@@ -10,6 +10,7 @@ line keeps its "<positioning> – <name>" separator.
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
 from applyfirst.tailor.contract import TailoredPackage
 
@@ -131,6 +132,35 @@ def _drop_added_paragraphs(rest: str, base_pitch: str) -> str:
     if i == len(parts):  # no saved paragraph found after it, so change nothing
         return rest
     return "\n\n".join(parts[:1] + parts[i:])
+
+
+_LINK = re.compile(r"https?://[^\s<>()\[\]]+[^\s<>()\[\].,;:!?'\"]")
+# A bare domain like "sweetblooms.ph", never part of a URL or an email address.
+_DOMAIN = re.compile(r"(?<![\w./@:-])(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s<>()\[\]]*[^\s<>()\[\].,;:!?])?",
+                     re.IGNORECASE)
+
+
+def keep_links(letter: str, base_pitch: str) -> str:
+    """Put the saved links back exactly as written.
+
+    The AI copies links from the saved message but sometimes garbles one while rewriting
+    ("apps.apps.apple.com"). A link in the letter that is not in the saved message but is
+    nearly the same as a saved one is reset to the saved one. A link nothing like any saved
+    link (one the job post asked for, say) is left alone."""
+    for pattern in (_LINK, _DOMAIN):
+        saved = set(pattern.findall(base_pitch or ""))
+        if not saved:
+            continue
+
+        def fix(m: re.Match[str]) -> str:
+            link = m.group(0)
+            if link in saved:
+                return link
+            best = max(saved, key=lambda s: SequenceMatcher(None, link, s).ratio())
+            return best if SequenceMatcher(None, link, best).ratio() >= 0.9 else link
+
+        letter = pattern.sub(fix, letter)
+    return letter
 
 
 def plain_package(package: TailoredPackage) -> TailoredPackage:

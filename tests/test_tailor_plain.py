@@ -1,5 +1,5 @@
 from applyfirst.tailor.contract import ScreeningQA, TailoredPackage
-from applyfirst.tailor.plain import keep_greeting, plain_package, plain_words
+from applyfirst.tailor.plain import keep_greeting, keep_links, plain_package, plain_words
 
 
 def test_stiff_words_become_plain():
@@ -69,3 +69,23 @@ def test_availability_line_and_reordered_sections_stay():
     assert keep_greeting(letter, base) == letter
     letter2 = "Hi, I'm Ana.\n\nAvailability: now\n\nWhat I've built:\n• Shop"
     assert keep_greeting(letter2, base) == letter2
+
+
+LINKS = ("Mobile app:\n• Noxa Loyalty, rewards app (noxaloyalty.com)\n"
+         "App Store: https://apps.apple.com/ph/app/noxaloyalty/id6760211721\n"
+         "• SweetBlooms, online shop (sweetblooms.ph)\nPortfolio: https://omharregidor.vercel.app/")
+
+
+def test_a_garbled_saved_link_is_put_back():
+    letter = LINKS.replace("https://apps.apple.com", "https://apps.apps.apple.com")
+    assert keep_links(letter, LINKS) == LINKS
+    assert keep_links(LINKS.replace("(sweetblooms.ph)", "(sweetbloom.ph)"), LINKS) == LINKS
+
+
+def test_correct_and_unrelated_links_are_left_alone():
+    assert keep_links(LINKS, LINKS) == LINKS
+    extra = LINKS + "\nAs asked: https://forms.example.org/apply and example.org, e.g. hi@noxaloyalty.com."
+    assert keep_links(extra, LINKS) == extra
+    assert keep_links("See https://x.io", "") == "See https://x.io"
+    # Tool names look like domains, and a different tool is not a typo of a saved one.
+    assert keep_links("Tools: Nuxt.js", "Tools: Next.js") == "Tools: Nuxt.js"

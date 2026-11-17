@@ -16,7 +16,7 @@ from applyfirst import log
 from applyfirst.profile import Profile
 from applyfirst.screening import detect_screening_hints
 from applyfirst.tailor.contract import ResumeOverrides, ScreeningQA, TailoredPackage
-from applyfirst.tailor.plain import keep_greeting, plain_package
+from applyfirst.tailor.plain import keep_greeting, keep_links, plain_package
 from applyfirst.tailor.prompt import RESUME_ON_REQUEST, build_system_prompt, build_user_prompt
 
 _LOG = log.get_logger("tailor")
@@ -100,6 +100,7 @@ class TailoringEngine:
                     package = plain_package(parse_package(raw))
                     package.cover_letter = keep_greeting(package.cover_letter, profile.base_pitch,
                                                          package.compliance_token)
+                    package.cover_letter = keep_links(package.cover_letter, profile.base_pitch)
                     return TailorResult(package, getattr(self.provider, "name", "llm"), True)
                 except Exception as exc:
                     # Why it failed, without str(exc): an HTTP error's text can carry the
