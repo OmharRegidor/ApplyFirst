@@ -36,6 +36,8 @@ from pathlib import Path
 from applyfirst import backup as backup_mod
 from applyfirst import log
 from applyfirst import pause
+from applyfirst.board import store as board_store
+from applyfirst.board.tick import ImapSettings, V1Board, onlinejobs_text_fetcher, run_tick
 from applyfirst.config import Settings, load_settings
 from applyfirst.health import health_status, parse_iso
 from applyfirst.models import RawJob
@@ -97,6 +99,54 @@ def _maybe_daily_backup(store: Store, db_path: str) -> None:
         log.event(_LOG, "backup_failed", level=logging.ERROR, error=str(exc))
 
 
+_BOARD_RETRY_SECONDS = 3600
+
+
+class _Board:
+    """V1's handle on the owner's Job board. Off when APPLYFIRST_BOARD_DB is unset. A database
+    that cannot be opened yet (below version 6, no write access) is retried once an hour, and V1
+    runs exactly as before meanwhile."""
+
+    def __init__(self, s: Settings) -> None:
+        self.s = s
+        self.conn = None
+        self._next_try = 0.0
+
+    def connection(self):
+        if not self.s.board_db or self.conn is not None or time.monotonic() < self._next_try:
+            return self.conn
+        try:
+            self.conn = board_store.open_for_v1(self.s.board_db)
+        except board_store.BoardUnavailable as exc:
+            self._next_try = time.monotonic() + _BOARD_RETRY_SECONDS
+            print(f"  ! job board unavailable: {exc}")
+            log.event(_LOG, "board_unavailable", level=logging.WARNING, error=str(exc))
+        return self.conn
+
+    def imap(self) -> ImapSettings | None:
+        s = self.s
+        if not (s.board_imap_user and s.board_imap_password):
+            return None
+        return ImapSettings(s.board_imap_host, s.board_imap_user, s.board_imap_password)
+
+    def tick(self, notifier, engine, profile, source) -> None:
+        conn = self.connection()
+        if conn is None:
+            return
+        try:
+            run_tick(conn, now=datetime.now(timezone.utc), engine=engine, profile=profile,
+                     notifier=notifier, board_url=self.s.board_url or "", imap=self.imap(),
+                     title_words=self.s.title_words,
+                     fetch_onlinejobs_text=onlinejobs_text_fetcher(source))
+        except Exception as exc:
+            log.event(_LOG, "board_tick_failed", level=logging.WARNING, step="run",
+                      error=type(exc).__name__)
+
+    def close(self) -> None:
+        if self.conn is not None:
+            self.conn.close()
+
+
 def cmd_poll(args: argparse.Namespace) -> int:
     s = load_settings()
     log.configure(s.log_json, s.log_level)
@@ -153,6 +203,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     log.event(_LOG, "run_started", keywords=keywords, interval=interval)
 
     source = OnlineJobsPHSource()
+    board = _Board(s)
     cycle = 0
     was_paused = False
     try:
@@ -171,8 +222,10 @@ def cmd_run(args: argparse.Namespace) -> int:
                     # No notifier and no AI engine, so nothing is emailed and nothing is spent.
                     res = run_cycle(store, source, fetch_details=False, title_words=s.title_words)
                 else:
+                    conn = board.connection()
                     res = run_cycle(store, source, notifier=notifier, engine=engine,
-                                    profile=profile, title_words=s.title_words)
+                                    profile=profile, title_words=s.title_words,
+                                    board=V1Board(conn) if conn is not None else None)
                 summary = f"  new={res.new_total} emailed={res.emailed}"
                 if res.email_errors:
                     summary += f" email_errors={res.email_errors}"
@@ -182,12 +235,15 @@ def cmd_run(args: argparse.Namespace) -> int:
             except Exception as exc:
                 print(f"  ! cycle error: {exc}")
                 log.event(_LOG, "cycle_error", level=logging.ERROR, cycle=cycle, error=str(exc))
+            # The board keeps working while V1 is switched off (alerts, messages, digest).
+            board.tick(notifier, engine, profile, source)
             nap = interval + random.uniform(0, min(30.0, interval * 0.1))
             print(f"  next poll in ~{int(nap)}s\n")
             time.sleep(nap)
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
+        board.close()
         source.close()
         store.close()
     return 0

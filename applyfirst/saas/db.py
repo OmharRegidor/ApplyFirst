@@ -30,7 +30,7 @@ TENANT_TABLES = frozenset({
     "user_job_alerts", "ai_usage",
 })
 
-_SCHEMA_VERSION = 5
+_SCHEMA_VERSION = 6
 
 
 def _now_iso() -> str:
@@ -138,6 +138,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     if version < 5:
         _migrate_v5(conn)
         conn.execute("PRAGMA user_version=5;")
+    if version < 6:
+        _migrate_v6(conn)
+        conn.execute("PRAGMA user_version=6;")
     conn.commit()
 
 
@@ -516,6 +519,51 @@ def _migrate_v5(conn: sqlite3.Connection) -> None:
     """The worker looks up a term's watchers once per job found, so index user_keywords by term."""
     conn.executescript(
         "CREATE INDEX IF NOT EXISTS ix_user_keywords_keyword ON user_keywords(keyword);"
+    )
+
+
+def _migrate_v6(conn: sqlite3.Connection) -> None:
+    """The owner's Job board (owner approved, decision 12). Additive only. Both tables hold the
+    owner's board alone, so they have no user_id and stay out of TENANT_TABLES. All board SQL
+    lives in applyfirst/board/store.py, which V1 also uses."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS board_cards (
+            id                 INTEGER PRIMARY KEY,
+            site               TEXT NOT NULL
+                               CHECK (site IN ('onlinejobs','linkedin','indeed','jobstreet')),
+            site_job_id        TEXT NOT NULL,
+            url                TEXT NOT NULL,
+            title              TEXT NOT NULL,
+            employer           TEXT,
+            pay_text           TEXT,
+            pay_offered        TEXT,
+            column_key         TEXT NOT NULL
+                               CHECK (column_key IN ('new','to_apply','applied','replied',
+                                      'interview','offer','rejected','no_reply','skipped')),
+            source             TEXT NOT NULL CHECK (source IN ('v1','alert','paste')),
+            job_text           TEXT,
+            message_subject    TEXT,
+            message_body       TEXT,
+            message_state      TEXT NOT NULL DEFAULT 'none'
+                               CHECK (message_state IN ('none','needs_text','queued','ready',
+                                      'failed')),
+            interview_at       TEXT,
+            applied_at         TEXT,
+            created_at         TEXT NOT NULL,
+            status_changed_at  TEXT NOT NULL,
+            UNIQUE (site, site_job_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS board_meta (
+            key    TEXT PRIMARY KEY,
+            value  TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_board_cards_col
+            ON board_cards(column_key, status_changed_at);
+        CREATE INDEX IF NOT EXISTS ix_board_cards_interview ON board_cards(interview_at);
+        """
     )
 
 

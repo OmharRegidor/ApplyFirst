@@ -86,10 +86,16 @@ class SaaSConfig:
     # only the Agad account with v1_owner_email sees the switch page. Either one unset hides it.
     v1_pause_file: str | None = None
     v1_owner_email: str | None = None
+    # The owner's Job board at /owner/board, for the same v1_owner_email account only.
+    board_enabled: bool = False
 
     @property
     def v1_switch_enabled(self) -> bool:
         return bool(self.v1_pause_file and self.v1_owner_email)
+
+    @property
+    def board_owner_ready(self) -> bool:
+        return bool(self.board_enabled and self.v1_owner_email)
 
     @property
     def is_production(self) -> bool:
@@ -190,6 +196,7 @@ def load_saas_config() -> SaaSConfig:
         ai_off_ok=_as_bool(os.getenv("APPLYFIRST_AI_OFF_OK")),
         v1_pause_file=_filled("APPLYFIRST_V1_PAUSE_FILE"),
         v1_owner_email=_filled("APPLYFIRST_V1_OWNER_EMAIL") or _filled("APPLYFIRST_OWNER_EMAIL"),
+        board_enabled=_as_bool(os.getenv("APPLYFIRST_BOARD")),
     )
 
 

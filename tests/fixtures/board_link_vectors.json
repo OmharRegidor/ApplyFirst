@@ -1,0 +1,33 @@
+{
+  "valid": [
+    {"url": "https://www.linkedin.com/jobs/view/4012345678/", "site": "linkedin", "id": "4012345678", "canonical": "https://www.linkedin.com/jobs/view/4012345678/"},
+    {"url": "https://linkedin.com/jobs/view/4012345678", "site": "linkedin", "id": "4012345678", "canonical": "https://www.linkedin.com/jobs/view/4012345678/"},
+    {"url": "https://www.linkedin.com/comm/jobs/view/4012345678/?trackingId=abc", "site": "linkedin", "id": "4012345678", "canonical": "https://www.linkedin.com/jobs/view/4012345678/"},
+    {"url": "https://www.linkedin.com/jobs/view/senior-python-developer-at-acme-4012345678/", "site": "linkedin", "id": "4012345678", "canonical": "https://www.linkedin.com/jobs/view/4012345678/"},
+    {"url": "https://www.linkedin.com/jobs/search/?currentJobId=4012345678&keywords=python", "site": "linkedin", "id": "4012345678", "canonical": "https://www.linkedin.com/jobs/view/4012345678/"},
+    {"url": "https://ph.indeed.com/viewjob?jk=0123456789abcdef", "site": "indeed", "id": "0123456789abcdef", "canonical": "https://ph.indeed.com/viewjob?jk=0123456789abcdef"},
+    {"url": "https://www.indeed.com/viewjob?jk=0123456789ABCDEF&from=alert", "site": "indeed", "id": "0123456789abcdef", "canonical": "https://ph.indeed.com/viewjob?jk=0123456789abcdef"},
+    {"url": "https://ph.indeed.com/jobs?q=python&vjk=fedcba9876543210", "site": "indeed", "id": "fedcba9876543210", "canonical": "https://ph.indeed.com/viewjob?jk=fedcba9876543210"},
+    {"url": "https://ph.jobstreet.com/job/81234567", "site": "jobstreet", "id": "81234567", "canonical": "https://ph.jobstreet.com/job/81234567"},
+    {"url": "https://www.jobstreet.com/job/81234567?type=standout", "site": "jobstreet", "id": "81234567", "canonical": "https://ph.jobstreet.com/job/81234567"},
+    {"url": "https://ph.jobstreet.com/python-jobs?jobId=81234567", "site": "jobstreet", "id": "81234567", "canonical": "https://ph.jobstreet.com/job/81234567"},
+    {"url": "https://www.jobstreet.com.ph/job/81234567", "site": "jobstreet", "id": "81234567", "canonical": "https://ph.jobstreet.com/job/81234567"},
+    {"url": "https://www.onlinejobs.ph/jobseekers/job/Full-Stack-Developer-1234567", "site": "onlinejobs", "id": "1234567", "canonical": "https://www.onlinejobs.ph/jobseekers/job/Full-Stack-Developer-1234567"}
+  ],
+  "invalid": [
+    "",
+    "not a link",
+    "http://www.linkedin.com/jobs/view/4012345678/",
+    "https://www.linkedin.com/feed/",
+    "https://www.linkedin.com.evil.example/jobs/view/4012345678/",
+    "https://evil.example/?u=https://www.linkedin.com/jobs/view/4012345678/",
+    "https://ph.indeed.com/viewjob?jk=nothex",
+    "https://ph.indeed.com/viewjob",
+    "https://notindeed.com/viewjob?jk=0123456789abcdef",
+    "https://ph.jobstreet.com/job/abc",
+    "https://user@ph.jobstreet.com/job/81234567",
+    "javascript:alert(1)",
+    "https://www.onlinejobs.ph/jobseekers/jobsearch",
+    "https://example.com/jobs/view/4012345678/"
+  ]
+}

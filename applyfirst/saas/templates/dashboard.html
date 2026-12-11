@@ -102,6 +102,13 @@
         <a class="text-link dash__end" href="/owner/v1">Turn on or off</a>
       </div>
       {%- endif %}
+      {%- if board_owner | default(false) %}
+      <div class="dash__row">
+        <p class="dash__label">Job board</p>
+        <p class="dash__value">Every job from V1, your alerts and links you add</p>
+        <a class="text-link dash__end" href="/owner/board">Job board</a>
+      </div>
+      {%- endif %}
       {% endcall %}
 
       {% call ui.sheet("Gmail", "gm-title", cls="dash__group", arrive=(gmail_connected and not retry)) %}

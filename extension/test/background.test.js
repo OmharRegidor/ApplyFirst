@@ -10,8 +10,20 @@ const ROOT = path.join(__dirname, "..");
 const SITE_SENDER = { id: "ext-id", url: "https://www.onlinejobs.ph/jobseekers/job/Dev-1234567#agad=x" };
 const LOGIN_SENDER = { id: "ext-id", url: "https://www.onlinejobs.ph/login" };
 
-function boot() {
+function fakeArea(data) {
+  return {
+    async get(keys) {
+      if (keys === null) return { ...data };
+      return keys in data ? { [keys]: data[keys] } : {};
+    },
+    async set(items) { Object.assign(data, items); },
+    async remove(keys) { for (const k of [].concat(keys)) delete data[k]; },
+  };
+}
+
+function boot({ local = {}, fetchStatus = 204, accessLevels = null } = {}) {
   const data = {};
+  const requests = [];
   const session = {
     async get(keys) {
       if (keys === null) return { ...data };
@@ -21,12 +33,15 @@ function boot() {
     async remove(keys) { for (const k of [].concat(keys)) delete data[k]; },
   };
   let listener = null;
+  const localArea = fakeArea(local);
+  if (accessLevels) localArea.setAccessLevel = async (opts) => { accessLevels.push(opts); };
   const sandbox = {
     chrome: {
       runtime: { id: "ext-id", onMessage: { addListener: (fn) => { listener = fn; } } },
-      storage: { session },
+      storage: { session, local: localArea },
     },
     TextDecoder, atob, Date, URL,
+    fetch: async (url, init) => { requests.push({ url, init }); return { status: fetchStatus }; },
   };
   sandbox.globalThis = sandbox;
   sandbox.self = sandbox;
@@ -37,7 +52,7 @@ function boot() {
     const kept = listener(msg, sender, (r) => resolve(JSON.parse(JSON.stringify(r)))); // sandbox objects are another realm
     if (!kept) resolve("ignored");
   });
-  return { data, call };
+  return { data, call, local, requests };
 }
 
 test("saves by job id and loads it back", async () => {
@@ -105,4 +120,80 @@ test("a hashchange save never overwrites a same-job save under 10 minutes old", 
   assert.equal(data[key].s, "Later");
   assert.deepEqual(await call({ type: "agad:save", j: "1234567", s: "Email", m: "Z" }), { ok: true }); // page load overwrites
   assert.equal(data[key].s, "Email");
+});
+
+// ---- agad:jobtext (Job board) ----
+const JOB_URL = "https://www.linkedin.com/jobs/view/4012345678/";
+const JOB_SENDER = { id: "ext-id", url: JOB_URL + "?refId=abc" };
+const TEXT = "We are hiring a Python developer to build and run data pipelines. ".repeat(4);
+const TOKEN = "tok_" + "a".repeat(40);
+
+test("job text is posted to the Agad origin with the token, no cookies, once per 24 hours", async () => {
+  const { call, requests, local } = boot({ local: { "agad:boardToken": TOKEN } });
+  assert.deepEqual(await call({ type: "agad:jobtext", url: JOB_SENDER.url, text: TEXT }, JOB_SENDER), { ok: true });
+  assert.equal(requests.length, 1);
+  const { url, init } = requests[0];
+  assert.equal(url, "https://applyfirst.tail1fc6ab.ts.net/owner/board/api/job-text");
+  assert.equal(init.method, "POST");
+  assert.equal(init.credentials, "omit");
+  assert.equal(init.headers.Authorization, "Bearer " + TOKEN);
+  assert.equal(init.headers["Content-Type"], "application/json");
+  const body = JSON.parse(init.body);
+  assert.equal(body.url, JOB_URL);
+  assert.equal(body.text, TEXT.trim());
+  assert.equal(typeof local["agad:sent:linkedin:4012345678"], "number");
+  assert.deepEqual(await call({ type: "agad:jobtext", url: JOB_SENDER.url, text: TEXT }, JOB_SENDER), { ok: true, kept: true });
+  assert.equal(requests.length, 1);
+});
+
+test("job text without a token sends nothing", async () => {
+  const { call, requests } = boot();
+  assert.deepEqual(await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, JOB_SENDER), { ok: false, reason: "no-token" });
+  assert.equal(requests.length, 0);
+});
+
+test("job text is refused from other pages, other jobs, onlinejobs.ph and when too short", async () => {
+  const { call, requests } = boot({ local: { "agad:boardToken": TOKEN } });
+  const other = "https://www.linkedin.com/jobs/view/4099999999/";
+  assert.deepEqual(await call({ type: "agad:jobtext", url: other, text: TEXT }, JOB_SENDER), { ok: false });
+  assert.equal(await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, SITE_SENDER), "ignored");
+  assert.equal(await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, { id: "other", url: JOB_URL }), "ignored");
+  assert.equal(await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, { id: "ext-id", url: "https://evil.example/jobs/view/4012345678/" }), "ignored");
+  assert.deepEqual(await call({ type: "agad:jobtext", url: JOB_URL, text: "too short" }, JOB_SENDER), { ok: false });
+  assert.equal(requests.length, 0);
+});
+
+test("a job not on the board is not marked sent, so the next visit tries again", async () => {
+  const { call, requests, local } = boot({ local: { "agad:boardToken": TOKEN }, fetchStatus: 404 });
+  assert.deepEqual(await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, JOB_SENDER), { ok: false, status: 404 });
+  assert.equal(local["agad:sent:linkedin:4012345678"], undefined);
+  await call({ type: "agad:jobtext", url: JOB_URL, text: TEXT }, JOB_SENDER);
+  assert.equal(requests.length, 2);
+});
+
+test("onlinejobs.ph handlers do not accept job pages from the 3 new sites", async () => {
+  const { call } = boot();
+  assert.equal(await call({ type: "agad:save", j: "1234567", s: "Hi", m: "Body" }, JOB_SENDER), "ignored");
+  assert.equal(await call({ type: "toString" }, JOB_SENDER), "ignored");
+});
+
+test("the manifest asks for the Agad origin only and keeps the onlinejobs.ph entry", () => {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  assert.deepEqual(m.host_permissions, ["https://applyfirst.tail1fc6ab.ts.net/*"]);
+  assert.deepEqual(m.content_scripts[0], {
+    matches: ["https://www.onlinejobs.ph/*"], js: ["lib/payload.js", "content.js"], run_at: "document_idle", all_frames: false,
+  });
+  assert.ok(!JSON.stringify(m).includes("<all_urls>"));
+  const bg = fs.readFileSync(path.join(ROOT, "background.js"), "utf8");
+  assert.match(bg, /const AGAD_ORIGIN = "https:\/\/applyfirst\.tail1fc6ab\.ts\.net";/);
+  for (const f of ["content.js", "capture.js", "lib/sites.js"]) {
+    assert.ok(!fs.readFileSync(path.join(ROOT, f), "utf8").includes("boardToken"), f + " never reads the token");
+  }
+});
+
+test("locks chrome.storage.local to trusted contexts at start, and skips it when missing", () => {
+  const levels = [];
+  boot({ accessLevels: levels });
+  assert.deepEqual(JSON.parse(JSON.stringify(levels)), [{ accessLevel: "TRUSTED_CONTEXTS" }]);
+  assert.doesNotThrow(() => boot());
 });

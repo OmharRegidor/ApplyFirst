@@ -1,0 +1,30 @@
+From: LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>
+To: owner@example.com
+Subject: "python developer": 3 new jobs
+Date: Thu, 10 Dec 2026 23:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="utf-8"
+
+Senior Python Developer (Remote)
+View job: https://www.linkedin.com/comm/jobs/view/4012345678/?trackingId=x1
+
+--b1
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<table><tr><td>
+<a href="https://www.linkedin.com/comm/jobs/view/4012345678/?trackingId=x1&amp;refId=y">Senior Python Developer (Remote)</a>
+<p>Example Corp &middot; Remote</p>
+<a href="https://www.linkedin.com/comm/jobs/view/4012345678/?trackingId=x2">View job</a>
+</td></tr><tr><td>
+<a href="https://www.linkedin.com/comm/jobs/view/4099999999/?trackingId=x3">Backend Engineer &amp; Automation</a>
+</td></tr><tr><td>
+<a href="https://www.linkedin.com/comm/jobs/view/4055555555/?trackingId=x4">Senior Accountant</a>
+</td></tr></table>
+<a href="https://evil.example/jobs/view/4011111111/">Python Developer elsewhere</a>
+<a href="https://www.linkedin.com/comm/jobs/search/">See all jobs</a>
+</body></html>
+--b1--

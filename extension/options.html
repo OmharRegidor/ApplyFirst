@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agad Apply Fill settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Agad Apply Fill</h1>
+    <p>Paste the board token from the Chrome extension section of your Job board. The extension then sends the job text from LinkedIn, Indeed and JobStreet job pages you open, so your message can be written.</p>
+    <form id="token-form" autocomplete="off">
+      <label for="token">Board token</label>
+      <input id="token" name="token" type="password" spellcheck="false" autocapitalize="none" maxlength="200" aria-describedby="status">
+      <div class="row">
+        <button type="submit">Save</button>
+        <button type="button" id="remove" class="quiet">Remove</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

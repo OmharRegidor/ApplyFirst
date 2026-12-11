@@ -1,14 +1,23 @@
 {
   "manifest_version": 3,
   "name": "Agad Apply Fill",
-  "version": "1.0.0",
-  "description": "Fills the onlinejobs.ph Apply pop-up with the Subject and Message from your Agad email. You still press Send.",
+  "version": "1.1.0",
+  "description": "Fills the onlinejobs.ph Apply pop-up from your Agad email, and sends LinkedIn, Indeed and JobStreet job text to your Job board. You still press Send.",
   "permissions": ["storage", "clipboardWrite"],
+  "host_permissions": ["https://applyfirst.tail1fc6ab.ts.net/*"],
   "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
   "content_scripts": [
     {
       "matches": ["https://www.onlinejobs.ph/*"],
       "js": ["lib/payload.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["https://www.linkedin.com/jobs/*", "https://www.linkedin.com/comm/jobs/*",
+                  "https://*.indeed.com/*", "https://*.jobstreet.com/*", "https://www.jobstreet.com.ph/*"],
+      "js": ["lib/sites.js", "capture.js"],
       "run_at": "document_idle",
       "all_frames": false
     }

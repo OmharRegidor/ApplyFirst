@@ -42,6 +42,12 @@ class Settings:
     log_level: str = "INFO"
     # the on/off switch file Agad's owner page writes; while it exists, no emails go out
     pause_file: str | None = None
+    # the owner's Job board in Agad's database (unset = no board work, V1 exactly as before)
+    board_db: str | None = None
+    board_url: str | None = None
+    board_imap_host: str = "imap.gmail.com"
+    board_imap_user: str | None = None
+    board_imap_password: str | None = None
 
 
 def load_settings() -> Settings:
@@ -68,4 +74,11 @@ def load_settings() -> Settings:
         log_json=_as_bool(os.getenv("APPLYFIRST_LOG_JSON")),
         log_level=os.getenv("APPLYFIRST_LOG_LEVEL", "INFO"),
         pause_file=os.getenv("APPLYFIRST_PAUSE_FILE") or None,
+        board_db=os.getenv("APPLYFIRST_BOARD_DB") or None,
+        board_url=(os.getenv("APPLYFIRST_BOARD_URL") or "").rstrip("/") or None,
+        board_imap_host=os.getenv("APPLYFIRST_BOARD_IMAP_HOST") or "imap.gmail.com",
+        board_imap_user=(os.getenv("APPLYFIRST_BOARD_IMAP_USER")
+                         or os.getenv("SMTP_USER") or None),
+        board_imap_password=(os.getenv("APPLYFIRST_BOARD_IMAP_PASSWORD")
+                             or os.getenv("SMTP_PASSWORD") or None),
     )

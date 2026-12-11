@@ -53,7 +53,7 @@ def _safe_filename(name: str) -> str:
 def run_cycle(store, source, notifier=None, engine=None, profile=None,
               fetch_details: bool = True, verbose: bool = True,
               keyword_pause: tuple[float, float] = (1.0, 2.5),
-              title_words: list[str] | None = None) -> CycleResult:
+              title_words: list[str] | None = None, board=None) -> CycleResult:
     result = CycleResult()
     keywords = store.active_keywords()
 
@@ -95,6 +95,8 @@ def run_cycle(store, source, notifier=None, engine=None, profile=None,
                     print(f"     ! email failed: {exc}")
                     log.event(_LOG, "email_failed", level=logging.ERROR,
                               title=row["title"], error=str(exc))
+                else:
+                    _add_to_board(board, store, row)
 
         _pause(i, keywords, keyword_pause)
 
@@ -107,6 +109,16 @@ def run_cycle(store, source, notifier=None, engine=None, profile=None,
               email_errors=result.email_errors, baselined=result.baselined,
               off_topic=result.off_topic)
     return result
+
+
+def _add_to_board(board, store, row) -> None:
+    """The email has already gone out; a board problem must never reach the email path."""
+    if board is None:
+        return
+    try:
+        board.add_v1_job(row, store.get_tailored(row["id"]))
+    except Exception as exc:
+        log.event(_LOG, "board_card_failed", level=logging.WARNING, error=type(exc).__name__)
 
 
 def _compose_for(store, row, engine, profile, verbose):

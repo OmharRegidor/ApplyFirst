@@ -32,6 +32,7 @@ from fastapi.templating import Jinja2Templates
 from applyfirst import log, pause
 from applyfirst.saas import (crypto, db, google_oauth, onboarding, preview, reconnect,
                              session, static_assets)
+from applyfirst.saas.board_routes import is_board_owner, register_board_routes
 from applyfirst.saas.config import DEADMAN_THRESHOLD, SaaSConfig, load_saas_config
 from applyfirst.saas.tenant import tenant_scope
 
@@ -378,6 +379,7 @@ def create_app(config: SaaSConfig | None = None) -> FastAPI:
             "gmail_error": _gmail_error_flag(request),
             "activated_fresh": _activated_fresh(profile.activated_at, now),
             "v1_owner": _is_v1_owner(user),
+            "board_owner": is_board_owner(cfg, user),
             "watching_since": watching_since_text(
                 profile.activated_at, db.gmail_connected_at(conn, user.id), now),
         }, conn, user)
@@ -411,6 +413,11 @@ def create_app(config: SaaSConfig | None = None) -> FastAPI:
         pause.set_paused(cfg.v1_pause_file, state == "off")
         log.event(_LOG, "v1_switch", state=state)
         return RedirectResponse("/owner/v1", status_code=303)
+
+    # --- the owner's Job board (saas/board_routes.py) ---------------------------------
+    register_board_routes(app, cfg, current_user=current_user, require_user=require_user,
+                          require_csrf=require_csrf, csrf_for=csrf_for, get_conn=get_conn,
+                          utcnow=lambda: _utcnow(), templates=_TEMPLATES)
 
     # --- auth ----------------------------------------------------------------
 

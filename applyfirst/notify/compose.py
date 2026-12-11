@@ -203,3 +203,60 @@ def build_tailored_email(job: Mapping, package, ai_available: bool,
         "</div>"
     )
     return subject, text, html
+
+
+_DIGEST_MAX_INTERVIEWS = 10
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def build_board_digest(new_count: int, interviews: list[Mapping],
+                       board_url: str) -> tuple[str, str, str]:
+    """The owner's 8 am Job board email: new jobs waiting, today's interviews, one link.
+
+    Each interview mapping carries ``title``, ``employer`` (or None) and ``time_text`` (already
+    in Philippine time). Every value is escaped in the HTML part.
+    """
+    n, m = new_count, len(interviews)
+    link = f"{board_url.rstrip('/')}/owner/board?col=new"
+    if n and m:
+        subject = f"{_plural(n, 'new job')} and {_plural(m, 'interview')} today"
+    elif n:
+        subject = f"{_plural(n, 'new job')} on your board"
+    elif m == 1:
+        subject = f"Interview today: {_get(interviews[0], 'title') or '(untitled)'}"
+    else:
+        subject = f"{_plural(m, 'interview')} today"
+    shown = interviews[:_DIGEST_MAX_INTERVIEWS]
+    more = m - len(shown)
+
+    def line(i: Mapping) -> str:
+        who = _get(i, "employer")
+        return (f"{_get(i, 'title') or '(untitled)'}" + (f", {who}" if who else "")
+                + f", {_get(i, 'time_text') or ''}")
+
+    lines = [f"{_plural(n, 'new job')} waiting on your board."] if n else []
+    if shown:
+        lines += ["", "Interviews today:"] + [f"- {line(i)}" for i in shown]
+        if more:
+            lines.append(f"and {more} more")
+    lines += ["", f"Open your board: {link}"]
+    text = "\n".join(lines)
+
+    esc = _html.escape
+    items = "".join(f'<li style="margin-bottom:4px">{esc(line(i))}</li>' for i in shown)
+    if more:
+        items += f"<li>and {more} more</li>"
+    html = (
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;'
+        'color:#0B2545">'
+        + (f'<p style="margin:0 0 10px">{esc(_plural(n, "new job"))} waiting on your board.</p>'
+           if n else "")
+        + (f'<h3 style="margin:12px 0 6px">Interviews today</h3><ul>{items}</ul>' if shown else "")
+        + f'<p style="margin:12px 0"><a href="{esc(link)}" style="background:#0B6BC7;color:#fff;'
+        'padding:9px 16px;border-radius:6px;text-decoration:none;display:inline-block">'
+        'Open your board</a></p></div>'
+    )
+    return subject, text, html

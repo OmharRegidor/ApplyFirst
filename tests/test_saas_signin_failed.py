@@ -261,7 +261,14 @@ def test_the_login_redirect_guards_exactly_the_spec_pages(saas_cfg):
         ("POST", "/auth/logout"), ("POST", "/onboarding/profile"),
         ("POST", "/onboarding/keywords"), ("POST", "/onboarding/keywords/{keyword_id}/delete"),
         ("POST", "/onboarding/activate"), ("POST", "/auth/disconnect-gmail"),
-        ("POST", "/owner/v1")}
+        ("POST", "/owner/v1"), ("POST", "/owner/board/add"), ("POST", "/owner/board/token"),
+        ("POST", "/owner/board/cards/{card_id}/approve"),
+        ("POST", "/owner/board/cards/{card_id}/skip"),
+        ("POST", "/owner/board/cards/{card_id}/restore"),
+        ("POST", "/owner/board/cards/{card_id}/move"),
+        ("POST", "/owner/board/cards/{card_id}/details"),
+        ("POST", "/owner/board/cards/{card_id}/text"),
+        ("POST", "/owner/board/cards/{card_id}/retry")}
 
 
 @pytest.mark.parametrize("path", SPEC_PAGES + (
