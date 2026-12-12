@@ -3,3 +3,4 @@
 require("./payload.test.js");
 require("./background.test.js");
 require("./sites.test.js");
+require("./fill.test.js");

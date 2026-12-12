@@ -57,6 +57,20 @@
     return null;
   }
 
+  // The job behind an apply form: LinkedIn's Easy Apply sits on the job page, JobStreet's form is
+  // /job/<id>/apply/... . Indeed's form (smartapply.indeed.com) has no job id; the service worker
+  // remembers the Indeed job page opened last instead. null for anything else.
+  const JOBSTREET_APPLY_RE = /^\/(?:[a-z]{2}\/)?job\/(\d{4,20})\/apply(?:\/[a-z-]*)*\/?$/;
+  function applyJobOf(url) {
+    const job = siteOf(url);
+    if (job) return job;
+    let u;
+    try { u = new URL(url); } catch (_) { return null; }
+    if (u.protocol !== "https:" || hostSite(u.hostname) !== "jobstreet") return null;
+    const m = JOBSTREET_APPLY_RE.exec(u.pathname);
+    return m ? { site: "jobstreet", id: m[1] } : null;
+  }
+
   function canonicalUrl(job) {
     return job && CANONICAL[job.site] ? CANONICAL[job.site](job.id) : null;
   }
@@ -113,5 +127,5 @@
     return null;
   }
 
-  root.AgadSites = { siteOf, canonicalUrl, readJobText, tidy };
+  root.AgadSites = { siteOf, applyJobOf, hostSite, canonicalUrl, readJobText, tidy };
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -2,7 +2,7 @@
 
 Same shape as /owner/v1 in app.py: the owner check runs before anything else, every form POST
 needs the CSRF token, and every action is a 303 back to the same column at the next card. The
-one JSON endpoint is for the owner's Chrome extension and is guarded by a board token instead of
+JSON endpoints are for the owner's Chrome extension and is guarded by a board token instead of
 the session. Agad never calls Gemini, IMAP or a job site here; the V1 loop does that work.
 """
 
@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from typing import Callable
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from applyfirst import log
 from applyfirst.board import store
@@ -288,8 +288,11 @@ def register_board_routes(app: FastAPI, cfg, *, current_user, require_user, requ
         log.event(_LOG, "board_token_made")
         return render(request, conn, user, ext_token=token)
 
-    @app.post("/owner/board/api/job-text")
-    async def board_api_job_text(request: Request, conn=Depends(get_conn)):
+    async def api_card(request: Request, conn, *fields: str):
+        """Token check, size cap and JSON body shared by the extension endpoints.
+
+        Returns (card, link, data) for a LinkedIn, Indeed or JobStreet job already on the board.
+        Every refusal that could tell a stranger something is the same 404."""
         if not cfg.board_owner_ready or not store.check_ext_token(conn, _bearer(request)):
             raise HTTPException(status_code=404)
         declared = request.headers.get("content-length") or "0"
@@ -304,14 +307,20 @@ def register_board_routes(app: FastAPI, cfg, *, current_user, require_user, requ
             data = json.loads(bytes(body))
         except (ValueError, UnicodeDecodeError):
             raise HTTPException(status_code=400, detail="body must be JSON")
-        if not (isinstance(data, dict) and isinstance(data.get("url"), str)
-                and isinstance(data.get("text"), str)):
-            raise HTTPException(status_code=400, detail="url and text are needed")
+        if not (isinstance(data, dict) and all(isinstance(data.get(f), str)
+                                               for f in ("url",) + fields)):
+            raise HTTPException(status_code=400, detail="url" + "".join(
+                f" and {f}" for f in fields) + " are needed")
         link = parse_job_link(data["url"])
         card = (store.find_card(conn, link.site, link.site_job_id)
                 if link and link.site in EXTENSION_SITES else None)
         if card is None:
             raise HTTPException(status_code=404)
+        return card, link, data
+
+    @app.post("/owner/board/api/job-text")
+    async def board_api_job_text(request: Request, conn=Depends(get_conn)):
+        card, link, data = await api_card(request, conn, "text")
         text = data["text"].strip()
         if len(text) < TEXT_MIN:
             raise HTTPException(status_code=400, detail="job text is too short")
@@ -320,4 +329,24 @@ def register_board_routes(app: FastAPI, cfg, *, current_user, require_user, requ
         store.set_job_text(conn, card["id"], text, only_if_empty=True)
         log.event(_LOG, "board_job_text", level=logging.INFO, card_id=card["id"],
                   site=link.site)
+        return Response(status_code=204)
+
+    @app.post("/owner/board/api/message")
+    async def board_api_message(request: Request, conn=Depends(get_conn)):
+        """The ready message for an approved job, so the extension can put it in the form."""
+        card, _, _ = await api_card(request, conn)
+        if card["column_key"] != "to_apply" or card["message_state"] != "ready":
+            raise HTTPException(status_code=404)
+        resp = JSONResponse({"message": card["message_body"] or ""})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.post("/owner/board/api/applied")
+    async def board_api_applied(request: Request, conn=Depends(get_conn)):
+        """The site showed its sent screen: a New or To apply card moves to Applied."""
+        card, link, _ = await api_card(request, conn)
+        if card["column_key"] in ("new", "to_apply"):
+            store.move(conn, card["id"], "applied", utcnow())
+            log.event(_LOG, "board_auto_applied", level=logging.INFO, card_id=card["id"],
+                      site=link.site)
         return Response(status_code=204)

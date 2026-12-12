@@ -26,6 +26,7 @@
     lastHref = location.href;
     clearTimeout(timer);
     const job = AgadSites.siteOf(location.href);
+    if (job && job.site === "indeed") chrome.runtime.sendMessage({ type: "agad:seen" }).catch(() => {});
     if (!job || sent.has(job.site + ":" + job.id)) return;
     trySend(job, location.href, MAX_TRIES);
   }

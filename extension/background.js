@@ -102,6 +102,66 @@ async function pruneSent(now) {
   if (stale.length) await chrome.storage.local.remove(stale);
 }
 
+// ---- Apply form filling (LinkedIn Easy Apply, Indeed apply, JobStreet Quick apply) ----
+const INDEED_LAST = "agad:indeedLast";
+const INDEED_LAST_MS = 30 * 60 * 1000;
+const ANSWERS_KEY = "agad:answers";
+
+// The job behind the sending form: its own job id, or for Indeed's form the Indeed job page opened last.
+async function formJob(msg, sender) {
+  const page = AgadSites.applyJobOf(sender.url);
+  if (page) {
+    const asked = AgadSites.applyJobOf(msg.url);
+    return asked && asked.site === page.site && asked.id === page.id ? page : null;
+  }
+  if (hostOf(sender.url) !== "smartapply.indeed.com") return null;
+  const last = (await store.get(INDEED_LAST))[INDEED_LAST];
+  return last && Date.now() - last.at < INDEED_LAST_MS ? { site: "indeed", id: last.id } : null;
+}
+
+async function boardPost(path, job) {
+  const token = (await chrome.storage.local.get(TOKEN_KEY))[TOKEN_KEY];
+  if (typeof token !== "string" || token.length === 0) return null;
+  return fetch(AGAD_ORIGIN + "/owner/board/api/" + path, {
+    method: "POST",
+    credentials: "omit",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ url: AgadSites.canonicalUrl(job) }),
+  });
+}
+
+// The board's ready message for this job, or null (no token, not approved yet, not written yet).
+async function getMessage(msg, sender) {
+  const job = await formJob(msg, sender);
+  const res = job && await boardPost("message", job);
+  if (!res || res.status !== 200) return null;
+  const data = await res.json();
+  return data && typeof data.message === "string" ? { message: data.message.slice(0, 20000) } : null;
+}
+
+// The site showed its sent screen: the card moves to Applied.
+async function markApplied(msg, sender) {
+  const job = await formJob(msg, sender);
+  const res = job && await boardPost("applied", job);
+  return { ok: !!res && res.status === 204 };
+}
+
+// An Indeed job page was opened: remember it for Indeed's apply form, which has no job id.
+async function seen(msg, sender) {
+  const job = AgadSites.siteOf(sender.url);
+  if (!job || job.site !== "indeed") return { ok: false };
+  await store.set({ [INDEED_LAST]: { id: job.id, at: Date.now() } });
+  return { ok: true };
+}
+
+// The owner's saved answers (years, salary range) from the settings page, or null for the defaults.
+async function getAnswers() {
+  const a = (await chrome.storage.local.get(ANSWERS_KEY))[ANSWERS_KEY];
+  return a && typeof a === "object" ? { years: a.years, salaryMin: a.salaryMin, salaryMax: a.salaryMax } : null;
+}
+
+const hostOf = (url) => { try { return new URL(url).hostname; } catch (_) { return ""; } };
+const fromApplySite = (url) => url.startsWith("https://") && AgadSites.hostSite(hostOf(url)) !== null;
 const fromOnlineJobs = (url) => url.startsWith(SITE);
 const fromJobPage = (url) => AgadSites.siteOf(url) !== null;
 
@@ -110,6 +170,10 @@ const HANDLERS = {
   "agad:save": { run: save, trusts: fromOnlineJobs, failed: { ok: false } },
   "agad:load": { run: load, trusts: fromOnlineJobs, failed: null },
   "agad:jobtext": { run: sendJobText, trusts: fromJobPage, failed: { ok: false } },
+  "agad:seen": { run: seen, trusts: fromJobPage, failed: { ok: false } },
+  "agad:message": { run: getMessage, trusts: fromApplySite, failed: null },
+  "agad:applied": { run: markApplied, trusts: fromApplySite, failed: { ok: false } },
+  "agad:answers": { run: getAnswers, trusts: fromApplySite, failed: null },
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

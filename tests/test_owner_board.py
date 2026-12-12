@@ -243,12 +243,12 @@ def _make_token(cfg, c) -> str:
     return tokens[0]
 
 
-def _api(c, token, body, **headers):
+def _api(c, token, body, path="job-text", **headers):
     hdrs = {"Content-Type": "application/json"} | headers
     if token is not None:
         hdrs["Authorization"] = f"Bearer {token}"
     raw = body if isinstance(body, (bytes, str)) else json.dumps(body)
-    return c.post("/owner/board/api/job-text", content=raw, headers=hdrs)
+    return c.post(f"/owner/board/api/{path}", content=raw, headers=hdrs)
 
 
 def test_api_fills_job_text_with_the_right_token(saas_cfg):
@@ -305,3 +305,39 @@ def test_new_card_takes_pasted_text_and_applied_date_shows(saas_cfg):
     assert _row(cfg, card)["message_state"] == "queued"
     c.post(f"/owner/board/cards/{card}/move", data={"column": "applied", "back": "to_apply"})
     assert "Applied 11 Dec" in c.get("/owner/board?col=applied").text
+
+
+def test_api_message_gives_only_a_ready_approved_message(saas_cfg):
+    cfg, c = _owner(saas_cfg)
+    card = _card(cfg, column="to_apply", message_state="needs_text")
+    token = _make_token(cfg, c)
+    anon = client_for(cfg)
+    assert _api(anon, token, {"url": LINK}, path="message").status_code == 404   # not written yet
+    with db_conn(cfg) as conn:
+        store.save_message(conn, card, "Subj", "Hi there, here is my message.")
+    r = _api(anon, token, {"url": LINK}, path="message")
+    assert r.status_code == 200 and r.json() == {"message": "Hi there, here is my message."}
+    assert r.headers["cache-control"] == "no-store" and "access-control-allow-origin" not in r.headers
+    assert _api(anon, "wrong" * 9, {"url": LINK}, path="message").status_code == 404
+    assert _api(anon, None, {"url": LINK}, path="message").status_code == 404
+    with db_conn(cfg) as conn:
+        store.move(conn, card, "applied", NOW)
+    assert _api(anon, token, {"url": LINK}, path="message").status_code == 404   # already applied
+
+
+def test_api_applied_moves_only_new_or_to_apply_cards(saas_cfg):
+    cfg, c = _owner(saas_cfg)
+    card = _card(cfg, column="to_apply")
+    token = _make_token(cfg, c)
+    anon = client_for(cfg)
+    assert _api(anon, "wrong" * 9, {"url": LINK}, path="applied").status_code == 404
+    assert _row(cfg, card)["column_key"] == "to_apply"
+    assert _api(anon, token, {"url": LINK}, path="applied").status_code == 204
+    row = _row(cfg, card)
+    assert row["column_key"] == "applied" and row["applied_at"]
+    with db_conn(cfg) as conn:
+        store.move(conn, card, "interview", NOW)
+    assert _api(anon, token, {"url": LINK}, path="applied").status_code == 204
+    assert _row(cfg, card)["column_key"] == "interview"                         # never moved back
+    assert _api(anon, token, {"url": "https://www.linkedin.com/jobs/view/999999/"},
+                path="applied").status_code == 404

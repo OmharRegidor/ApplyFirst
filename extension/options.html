@@ -19,6 +19,19 @@
       </div>
       <p id="status" role="status"></p>
     </form>
+    <h2>Answers for apply forms</h2>
+    <p>Used on LinkedIn, Indeed and JobStreet. Skills on your resume get these years, other skills get 0. Work from home only.</p>
+    <form id="answers-form" autocomplete="off">
+      <label for="years">Years of experience</label>
+      <input id="years" name="years" type="number" min="0" max="40" step="1" required>
+      <label for="salaryMin">Expected monthly salary from (PHP)</label>
+      <input id="salaryMin" name="salaryMin" type="number" min="1000" max="10000000" step="1000" required>
+      <label for="salaryMax">Expected monthly salary to (PHP)</label>
+      <input id="salaryMax" name="salaryMax" type="number" min="1000" max="10000000" step="1000" required>
+      <p>Forms take one figure, so the middle of your range is used.</p>
+      <div class="row"><button type="submit">Save answers</button></div>
+      <p id="answers-status" role="status"></p>
+    </form>
   </main>
   <script src="options.js"></script>
 </body>
